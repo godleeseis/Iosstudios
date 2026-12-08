@@ -437,7 +437,13 @@ pub fn present_mode(no_vsync: bool) -> egui_wgpu::wgpu::PresentMode {
 /// notes the same halving on iOS). Three images let the next frame start
 /// while the last one is still queued. `RUSTUDIO_FRAME_LATENCY` (1 to 3)
 /// overrides, for measuring.
-#[cfg(any(target_os = "android", target_os = "ios"))]
+/// (Apple GPUs: Metal, never PowerVR's GLES driver)
+#[cfg(target_os = "ios")]
+fn is_android_powervr_gles() -> bool {
+    false
+}
+
+#[cfg(target_os = "android")]
 fn is_android_powervr_gles() -> bool {
     const POWERVR_PATHS: &[&str] = &[
         "/vendor/lib64/egl/libGLES_powervr.so",

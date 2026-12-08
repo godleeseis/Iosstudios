@@ -17,7 +17,19 @@ pub fn trim() {
             libc::malloc_trim(0);
         }
     }
-    #[cfg(any(target_os = "android", target_os = "ios"))]
+    // iOS: the system allocator's zones give back what they hold free.
+    #[cfg(target_os = "ios")]
+    {
+        extern "C" {
+            fn malloc_zone_pressure_relief(zone: *mut libc::c_void, goal: libc::size_t) -> libc::size_t;
+        }
+        // SAFETY: a null zone means every zone; goal 0 means as much as
+        // can be released. Only free memory is returned.
+        unsafe {
+            malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
+        }
+    }
+    #[cfg(target_os = "android")]
     {
         // bionic's allocators (scudo, jemalloc) keep freed pages for a
         // while too; `mallopt(M_PURGE, 0)` (malloc.h, API 28+) returns
