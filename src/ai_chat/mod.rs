@@ -81,7 +81,7 @@ Make original designs only: no copyrighted characters, logos or real car brands.
 The person reads your replies on a phone: keep them short, lead with what you did, and say plainly what you couldn't do or test.";
 
 /// What the chat shows.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Item {
     User(String),
     Assistant(String),
@@ -90,7 +90,7 @@ pub enum Item {
     Error(String),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ToolState {
     Running,
     Ok,
@@ -152,6 +152,18 @@ impl Default for AiChat {
     }
 }
 
+/// The last chat, so it's still there after the app restarts.
+fn history_file() -> PathBuf {
+    rustudio_core::paths::config().join("iosstudios").join("ai_chat_history.json")
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct History {
+    items: Vec<Item>,
+    messages: Vec<J>,
+    tokens: (u64, u64),
+}
+
 fn settings_file() -> PathBuf {
     rustudio_core::paths::config().join("iosstudios").join("ai_chat.json")
 }
@@ -169,6 +181,30 @@ impl AiChat {
                     self.model = s.model;
                 }
             }
+        }
+        if let Some(h) = std::fs::read_to_string(history_file()).ok().and_then(|t| serde_json::from_str::<History>(&t).ok()) {
+            self.items = h.items;
+            self.messages = h.messages;
+            self.tokens = h.tokens;
+            // A tool that was running when the app closed never finished.
+            for it in &mut self.items {
+                if let Item::Tool { state, .. } = it {
+                    if *state == ToolState::Running {
+                        *state = ToolState::Failed;
+                    }
+                }
+            }
+        }
+    }
+
+    fn save_history(&self) {
+        let h = History { items: self.items.clone(), messages: self.messages.clone(), tokens: self.tokens };
+        let f = history_file();
+        if let Some(d) = f.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        if let Ok(t) = serde_json::to_string(&h) {
+            let _ = std::fs::write(f, t);
         }
     }
 
@@ -211,6 +247,7 @@ impl AiChat {
         self.items.clear();
         self.messages.clear();
         self.tokens = (0, 0);
+        let _ = std::fs::remove_file(history_file());
     }
 
     pub fn stop(&mut self) {
@@ -279,6 +316,7 @@ impl AiChat {
         }
         if finished {
             self.worker = None;
+            self.save_history();
         }
         changed
     }
