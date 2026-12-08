@@ -5,7 +5,7 @@
 /// (webbrowser); on Android an ACTION_VIEW Intent from the Activity, which
 /// also works from the worker threads the sign-in runs on.
 pub fn open_url(ctx: &egui::Context, url: &str) {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         match crate::android::jni::open_url(url) {
             Ok(()) => return,

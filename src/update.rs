@@ -309,7 +309,7 @@ impl Updater {
                                     ),
                                     Stage::Installed(_) => (
                                         "Update Ready",
-                                        if cfg!(target_os = "android") {
+                                        if cfg!(any(target_os = "android", target_os = "ios")) {
                                             "Download complete — follow the Android installer prompt."
                                         } else {
                                             "Restart Rustudio to finish installing the update."
@@ -542,9 +542,9 @@ impl Updater {
                                         );
                                     }
                                     Stage::Installed(_) => {
-                                        if cfg!(target_os = "android") {
+                                        if cfg!(any(target_os = "android", target_os = "ios")) {
                                             if hero_primary_button(ui, card_w, "download", "Install Again").clicked() {
-                                                #[cfg(target_os = "android")]
+                                                #[cfg(any(target_os = "android", target_os = "ios"))]
                                                 if let Some(apk) = INSTALLED_EXE.lock().unwrap().clone() {
                                                     let _ = crate::android::jni::install_apk(&apk);
                                                 }
@@ -632,7 +632,7 @@ impl Updater {
         snooze();
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn retry_install_prompt(&mut self) {
         if let Some(apk) = installed_exe() {
             let _ = crate::android::jni::install_apk(&apk);
@@ -864,6 +864,11 @@ fn asset_suffix() -> Option<&'static str> {
 }
 
 fn check() -> Result<Option<Release>, String> {
+    // iOS: the feed's releases are Android APKs, and an iPhone app can't
+    // replace itself; a new IPA is sideloaded by hand.
+    if cfg!(target_os = "ios") {
+        return Ok(None);
+    }
     let url = std::env::var("RUSTUDIO_UPDATE_URL").unwrap_or_else(|_| FEED.into());
     let feed: serde_json::Value = serde_json::from_slice(&get(&url)?).map_err(|e| format!("{url}: {e}"))?;
     let tag = feed["tag_name"].as_str().ok_or("release without tag_name")?;
@@ -890,7 +895,7 @@ fn check() -> Result<Option<Release>, String> {
                 .collect()
         })
         .unwrap_or_default();
-    let matched = if cfg!(target_os = "android") {
+    let matched = if cfg!(any(target_os = "android", target_os = "ios")) {
         let abi_tag = match std::env::consts::ARCH {
             "aarch64" => "arm64-v8a",
             "arm" => "armeabi-v7a",
@@ -927,7 +932,7 @@ fn check() -> Result<Option<Release>, String> {
         .as_str()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
-    let sums = if cfg!(target_os = "android") {
+    let sums = if cfg!(any(target_os = "android", target_os = "ios")) {
         assets
             .iter()
             .find(|(n, _, _)| n == "SHA256SUMS-android.txt" || n == "SHA256SUMS")
@@ -947,7 +952,7 @@ fn check() -> Result<Option<Release>, String> {
 
 /// Running out of a cargo `target/{debug,release}` folder: built from source.
 fn source_build() -> bool {
-    if cfg!(target_os = "android") {
+    if cfg!(any(target_os = "android", target_os = "ios")) {
         return false;
     }
     let Ok(exe) = std::env::current_exe() else { return false };
@@ -1006,7 +1011,7 @@ fn remove_leftovers() {
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn install(r: &Release, progress: &Progress) -> Result<PathBuf, String> {
     let (name, url) = r.asset.as_ref().ok_or("No Android APK asset found in this release")?;
     let bytes = download(url, progress)?;
@@ -1048,7 +1053,7 @@ fn install(r: &Release, progress: &Progress) -> Result<PathBuf, String> {
     Ok(apk_path)
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn install(r: &Release, progress: &Progress) -> Result<PathBuf, String> {
     let (name, url) = r.asset.clone().ok_or("no download for this platform")?;
     let root = install_root()?;

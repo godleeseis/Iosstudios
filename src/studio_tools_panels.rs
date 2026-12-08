@@ -2420,7 +2420,7 @@ impl Editor {
     // =========================================================================
 
     fn start_run_script_picker(&mut self, ctx: &egui::Context) {
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let (tx, rx) = mpsc::channel();
             let ctx = ctx.clone();
@@ -2434,7 +2434,7 @@ impl Editor {
             });
             self.ui.tools.run_script_picker = Some(rx);
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let _ = ctx;
             self.ui.tools.run_script_status = Some((

@@ -1244,9 +1244,9 @@ pub fn install(progress: &(dyn Fn(&str) + Sync)) -> Result<String, String> {
 
 /// How many packages are downloaded at once (fewer on Android to avoid
 /// starving sockets on slow cellular networks).
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const PARALLEL_PACKAGES: usize = 2;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const PARALLEL_PACKAGES: usize = 3;
 /// How many retired textures are fetched at once.
 const PARALLEL_LEGACY: usize = 2;

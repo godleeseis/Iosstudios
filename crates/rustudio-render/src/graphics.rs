@@ -186,7 +186,7 @@ impl Graphics {
     /// elsewhere; `RUSTUDIO_QUALITY` overrides (and then wins over the
     /// saved layout: layout_store.rs).
     pub fn platform_default() -> Graphics {
-        let mut g = if cfg!(target_os = "android") {
+        let mut g = if cfg!(any(target_os = "android", target_os = "ios")) {
             Graphics { level: mech::QUALITY_DEFAULT_PHONE, auto: true, over: Overrides::default() }
         } else {
             Graphics { level: LEVELS, auto: false, over: Overrides::default() }

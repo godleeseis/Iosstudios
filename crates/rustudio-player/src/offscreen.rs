@@ -298,6 +298,11 @@ pub fn wgpu_options_with(
                 setup.instance_descriptor.backends = egui_wgpu::wgpu::Backends::from_env()
                     .unwrap_or(egui_wgpu::wgpu::Backends::VULKAN | egui_wgpu::wgpu::Backends::GL);
             }
+            // iOS: Metal is the only GPU API there is.
+            #[cfg(target_os = "ios")]
+            {
+                setup.instance_descriptor.backends = egui_wgpu::wgpu::Backends::METAL;
+            }
             let descriptor = setup.device_descriptor.clone();
             // A real GPU before a software one, a native API before
             // OpenGL (gpu_caps::rank_adapters): on Windows an HD 4600's GL
@@ -395,14 +400,14 @@ pub fn present_mode(no_vsync: bool) -> egui_wgpu::wgpu::PresentMode {
             _ => {}
         }
     }
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     if is_android_powervr_gles() {
         return PresentMode::Fifo;
     }
     if no_vsync {
         return PresentMode::AutoNoVsync;
     }
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         return match rustudio_core::rustudio_settings::performance_value("present") {
             "novsync" => PresentMode::AutoNoVsync,
@@ -432,7 +437,7 @@ pub fn present_mode(no_vsync: bool) -> egui_wgpu::wgpu::PresentMode {
 /// notes the same halving on iOS). Three images let the next frame start
 /// while the last one is still queued. `RUSTUDIO_FRAME_LATENCY` (1 to 3)
 /// overrides, for measuring.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn is_android_powervr_gles() -> bool {
     const POWERVR_PATHS: &[&str] = &[
         "/vendor/lib64/egl/libGLES_powervr.so",
@@ -482,9 +487,9 @@ fn is_android_powervr_gles() -> bool {
 }
 
 pub fn frame_latency() -> u32 {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     let default = if is_android_powervr_gles() { 1 } else { 2 };
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let default = 1;
     std::env::var("RUSTUDIO_FRAME_LATENCY")
         .ok()

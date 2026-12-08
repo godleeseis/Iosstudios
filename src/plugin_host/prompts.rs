@@ -219,7 +219,7 @@ thread_local! {
     static CONFIGS: RefCell<Vec<AssetConfig>> = const { RefCell::new(Vec::new()) };
     /// Android: the file dialogs open, rustudio's own picker drawn by `ui`
     /// (rfd has no backend there, file_dialog.rs).
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     static FILE_PICKS: RefCell<Vec<(u64, crate::android::storage::Picker, Option<ObjJob>)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -415,7 +415,7 @@ pub fn ui(ctx: &egui::Context, doc: &rustudio_core::doc::Document) {
     for url in std::mem::take(&mut *URLS.lock().unwrap_or_else(|e| e.into_inner())) {
         crate::browser::open_url(ctx, &url);
     }
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     FILE_PICKS.with(|p| {
         let mut picks = p.borrow_mut();
         let mut i = 0;
@@ -480,7 +480,7 @@ enum Pick {
 struct ObjJob(String);
 
 /// Opens the dialog `d` describes: rfd's, awaited on a worker thread.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn spawn(ctx: &egui::Context, id: u64, d: crate::file_dialog::Request, pick: Pick, job: Option<ObjJob>) {
     let d = d.into_rfd();
     type Fut = std::pin::Pin<Box<dyn std::future::Future<Output = Vec<PathBuf>> + Send>>;
@@ -505,7 +505,7 @@ fn spawn(ctx: &egui::Context, id: u64, d: crate::file_dialog::Request, pick: Pic
 /// Opens the dialog `d` describes: rustudio's own picker over the app's
 /// files folder, drawn by `ui` each frame (one file at a time: a
 /// several-files prompt gets the one chosen).
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn spawn(ctx: &egui::Context, id: u64, d: crate::file_dialog::Request, pick: Pick, job: Option<ObjJob>) {
     use crate::file_dialog::Kind;
     let kind = match pick {

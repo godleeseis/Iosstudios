@@ -718,7 +718,7 @@ pub fn dock_style_for_style(style: &egui::Style) -> egui_dock::Style {
     s.main_surface_border_stroke = Stroke::NONE;
     s.tab_bar.bg_fill = p.chrome;
     s.tab_bar.hline_color = p.divider;
-    s.tab_bar.height = if cfg!(target_os = "android") { 28.0 } else { 26.0 };
+    s.tab_bar.height = if cfg!(any(target_os = "android", target_os = "ios")) { 28.0 } else { 26.0 };
     s.tab_bar.corner_radius = CornerRadius {
         nw: 8,
         ne: 8,
@@ -759,8 +759,8 @@ pub fn dock_style_for_style(style: &egui::Style) -> egui_dock::Style {
         se: 8,
     };
     s.tab.tab_body.inner_margin = egui::Margin::same(4);
-    s.separator.width = if cfg!(target_os = "android") { 6.0 } else { 4.0 };
-    s.separator.extra_interact_width = if cfg!(target_os = "android") { 16.0 } else { 8.0 };
+    s.separator.width = if cfg!(any(target_os = "android", target_os = "ios")) { 6.0 } else { 4.0 };
+    s.separator.extra_interact_width = if cfg!(any(target_os = "android", target_os = "ios")) { 16.0 } else { 8.0 };
     s.separator.color_idle = p.canvas;
     s.separator.color_hovered = p.accent;
     s.separator.color_dragged = p.accent_hover;

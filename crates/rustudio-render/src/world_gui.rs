@@ -1125,7 +1125,7 @@ const MIP_RETRY_FRAMES: u64 = 1800;
 pub fn mip_budget() -> u64 {
     static BUDGET: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     *BUDGET.get_or_init(|| {
-        let default_mb: u64 = if cfg!(target_os = "android") { 64 } else { 512 };
+        let default_mb: u64 = if cfg!(any(target_os = "android", target_os = "ios")) { 64 } else { 512 };
         std::env::var("RUSTUDIO_GUI_MIP_BUDGET_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(default_mb) << 20
     })
 }
@@ -1908,7 +1908,7 @@ impl WorldGuiPass {
             // time it is drawn; until it is, it draws as an image still
             // loading does: not at all. Fixed-step runs make it here.)
             let mut mipped = mipped;
-            if !cfg!(target_os = "android") && mipped && revision == TextureRevision::Static && !this.mips.contains_key(&tex) && !rustudio_core::sim_clock::on() {
+            if !cfg!(any(target_os = "android", target_os = "ios")) && mipped && revision == TextureRevision::Static && !this.mips.contains_key(&tex) && !rustudio_core::sim_clock::on() {
                 let size = tex.size();
                 if this.mip_refused(&tex) {
                     mipped = false;

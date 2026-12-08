@@ -625,7 +625,7 @@ impl MobileWindowManager {
         Self {
             windows: Vec::new(),
             next_z: 1,
-            touch_mode: cfg!(target_os = "android"),
+            touch_mode: cfg!(any(target_os = "android", target_os = "ios")),
             title_press: HashMap::new(),
             preferred_height: HashMap::new(),
             newly_opened: Vec::new(),

@@ -251,6 +251,11 @@ fn roots(_storage_access: bool) -> Vec<Root> {
     if super::data_dir() != super::files_dir() {
         v.push(Root { label: "App data", path: super::files_dir() });
     }
+    // (iOS has no shared storage; its other apps' files come through the
+    // system picker)
+    if cfg!(target_os = "ios") {
+        return v;
+    }
     let shared = shared_storage();
     for (label, sub) in [
         ("Download", "Download"),
@@ -406,6 +411,7 @@ fn saf_mime_for_request(request: &Request) -> &'static str {
 
 /// Launches Android's Storage Access Framework document picker
 /// (`ACTION_OPEN_DOCUMENT`, `CATEGORY_OPENABLE`).
+#[cfg(target_os = "android")]
 fn open_system_picker(multi: bool, request: &Request) -> super::jni::Result<()> {
     use jni::objects::JValue;
     use jni::{jni_sig, jni_str};
@@ -996,7 +1002,7 @@ impl Picker {
                         egui::Layout::left_to_right(egui::Align::Center),
                         |ui| {
                             ui.set_clip_rect(ui.clip_rect().intersect(ui.max_rect()));
-                            ui.label(RichText::new("Waiting for Android System Picker…").size(11.0).color(sp.accent));
+                            ui.label(RichText::new("Waiting for the system picker…").size(11.0).color(sp.accent));
                             if ui.small_button("Dismiss").clicked() {
                                 self.waiting_system_picker = false;
                             }
@@ -1904,6 +1910,28 @@ fn shorten(p: &Path) -> String {
 /// `content:` URI (another app's document, readable only through its
 /// ContentResolver) — unless the last start ended while opening that same
 /// file ([`skip_crashed`]).
+/// iOS: the system's document picker (UIDocumentPickerViewController, in
+/// src/ios/uikit.rs), which copies what is picked into the app's folder
+/// and hands the paths to [`deliver_picked`].
+#[cfg(target_os = "ios")]
+fn open_system_picker(multi: bool, request: &Request) -> super::jni::Result<()> {
+    let exts: Vec<String> = request
+        .filters
+        .iter()
+        .flat_map(|(_, exts)| exts.iter().map(|e| e.trim_start_matches('.').to_ascii_lowercase()))
+        .collect();
+    super::uikit::open_document_picker(multi, &exts)
+}
+
+/// The document picker's answer (an empty list when it was cancelled),
+/// for the waiting [`Picker`].
+#[cfg(target_os = "ios")]
+pub(crate) fn deliver_picked(outcome: Result<Vec<PathBuf>, String>) {
+    set_saf_picker_result(outcome);
+    super::lifecycle::wake();
+}
+
+#[cfg(target_os = "android")]
 pub fn launch_file(_app: &super::AndroidApp) -> Option<PathBuf> {
     let uri = match super::jni::launch_intent_uri() {
         Ok(u) => u?,
@@ -1922,6 +1950,7 @@ pub fn launch_file(_app: &super::AndroidApp) -> Option<PathBuf> {
 }
 
 /// A local path for `uri`, through the running activity.
+#[cfg(target_os = "android")]
 pub fn import_uri(uri: &str) -> Option<PathBuf> {
     import_uri_with(uri, &|f| super::jni::with_activity(f))
 }
@@ -1931,14 +1960,17 @@ pub fn import_uri(uri: &str) -> Option<PathBuf> {
 ///
 /// # Safety
 /// `activity` must be the live `ANativeActivity`.
+#[cfg(target_os = "android")]
 pub unsafe fn import_uri_from(activity: *mut ndk_sys::ANativeActivity, uri: &str) -> Option<PathBuf> {
     // SAFETY: the caller's live struct.
     import_uri_with(uri, &|f| unsafe { super::jni::with_native_activity(activity, f) })
 }
 
 /// A JNI call made with some Activity: the name and the bytes of a URI.
+#[cfg(target_os = "android")]
 type Fetch<'a> = &'a mut dyn FnMut(&mut jni::Env, &jni::objects::JObject) -> jni::errors::Result<(Option<String>, Vec<u8>)>;
 
+#[cfg(target_os = "android")]
 fn import_uri_with(uri: &str, with: &dyn Fn(Fetch<'_>) -> super::jni::Result<(Option<String>, Vec<u8>)>) -> Option<PathBuf> {
     if let Some(rest) = uri.strip_prefix("file://") {
         let p = PathBuf::from(percent_decode(rest));
@@ -1992,6 +2024,7 @@ fn import_uri_with(uri: &str, with: &dyn Fn(Fetch<'_>) -> super::jni::Result<(Op
 }
 
 /// Among `p` and its `p (n)` copies, the one holding exactly `bytes`.
+#[cfg(target_os = "android")]
 fn same_import(p: &Path, bytes: &[u8]) -> Option<PathBuf> {
     let stem = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
@@ -2025,6 +2058,7 @@ pub fn take_opened() -> Vec<PathBuf> {
 ///
 /// # Safety
 /// Must be called by the JVM with valid `JNIEnv*` and optional `jstring`.
+#[cfg(target_os = "android")]
 pub unsafe fn jni_on_saf_document_opened(
     env: *mut std::ffi::c_void,
     uri: *mut std::ffi::c_void,
@@ -2067,6 +2101,7 @@ pub unsafe fn jni_on_saf_document_opened(
 /// or a user-facing error (`Err`) when `ERR:` lines were reported and no files
 /// succeeded. An empty/whitespace-only payload represents user cancellation
 /// (`Ok(Vec::new())`).
+#[cfg(target_os = "android")]
 fn parse_saf_callback_payload(
     payload: &str,
     mut resolve_uri: impl FnMut(&str) -> Option<PathBuf>,
@@ -2211,7 +2246,7 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "android"))]
 mod tests {
     use super::*;
 

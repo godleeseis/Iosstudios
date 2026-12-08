@@ -1484,7 +1484,7 @@ impl Editor {
     /// while renaming.
     fn template_card(&mut self, ui: &mut egui::Ui, card_w: f32, e: &Entry, todo: &mut Vec<Do>) {
         let key = e.key();
-        let allow_dnd = !cfg!(target_os = "android") || rustudio_engine::touch_input::kbm_active();
+        let allow_dnd = !cfg!(any(target_os = "android", target_os = "ios")) || rustudio_engine::touch_input::kbm_active();
         let sense = if allow_dnd { Sense::click_and_drag() } else { Sense::click() };
         let (r, resp) = ui.allocate_exact_size(Vec2::new(card_w, CARD_H), sense);
         let thumb = match e {

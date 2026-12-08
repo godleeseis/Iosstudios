@@ -281,7 +281,7 @@ impl Editor {
             self.info(format!("Place {place} is already open in this window"));
             return;
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let place_title = self
                 .asset_manager
@@ -303,7 +303,7 @@ impl Editor {
             self.open_subplace_tab(place, place_title, universe_id);
             return;
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let exe = match std::env::current_exe() {
                 Ok(exe) => exe,

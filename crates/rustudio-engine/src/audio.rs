@@ -30,9 +30,9 @@ use rodio::{ChannelCount, Decoder, Player, SampleRate, Source};
 
 /// How long the first `play()` waits for the output device to open. Later calls never wait;
 /// sounds started before the device is ready are timed silently.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const OPEN_WAIT: Duration = Duration::ZERO;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const OPEN_WAIT: Duration = Duration::from_millis(1500);
 /// With a device, the clock only declares a sound ended this long after its nominal end, so
 /// the player draining (the real end) normally wins.
@@ -499,14 +499,14 @@ impl Drop for Audio {
         self.routes.clear();
         self.out = Output::Unopened;
         self.hold.take();
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             self.output_done.take();
             if let Some(t) = self.output_thread.take() {
                 let _ = t.join();
             }
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             // Wait briefly for the output thread to close its AAudio stream so rapid
             // Stop->Play doesn't race old stream close against new stream open, while

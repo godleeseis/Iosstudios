@@ -101,7 +101,7 @@ debug = "line-tables-only"
 
 # Desktop only: rfd 0.15 has no Android backend (its FileDialog traits
 # aren't implemented there). Android's picker is src/android/storage.rs.
-[target.'cfg(not(target_os = "android"))'.dependencies]
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 rfd = "0.15"
 
 [target.'cfg(target_os = "android")'.dependencies]
@@ -126,6 +126,17 @@ android_logger = "0.15"
 # the Turnip swap (src/android/turnip.rs): the same crate and version
 # wgpu-hal drives Vulkan with, so nothing extra is built.
 ash = "0.38"
+
+# iOS (src/ios/): UIKit through objc2 for the keyboard's text view, the
+# clipboard, links, haptics, the safe area and the document picker; the
+# same versions winit 0.30 / egui-winit / wgpu already bring in.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-core-foundation = "0.3"
+objc2-ui-kit = "0.3"
+block2 = "0.6"
+dispatch2 = "0.3"
 
 [target.'cfg(windows)'.dependencies]
 # The Recycle Bin (platform.rs); thread/process CPU time, cycles and peak

@@ -151,7 +151,7 @@ impl Game {
         // Android has no cursor: winit answers every grab / move with
         // NotSupported (and egui-winit logs each), so the commands stay here;
         // the grab's state above still tells the game the mouse is locked.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let _ = ctx;
             match cmd {
@@ -167,7 +167,7 @@ impl Game {
             }
             return;
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         ctx.send_viewport_cmd(cmd);
     }
 
@@ -418,7 +418,7 @@ impl Game {
             // Wayland hint that Hyprland jumps the cursor to on release.
             // (not on Android: no cursor to pin, and winit would log
             // "CursorPosition not supported" every frame)
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if let Some(at) = rustudio_engine::mouse_lock::hold_at(g.start, g.confined) {
                 ctx.send_viewport_cmd(V::CursorPosition(at));
             }
@@ -651,7 +651,7 @@ impl Game {
             // On Android Playtest, skip periodic lightgrid/lightocc voxel rebuilds on
             // pure CFrame moves (characters, NPCs, physics parts) to eliminate 0.5s/1.5s
             // main-thread + GPU 3D-texture stutter spikes (structural/lighting edits still rebuild).
-            let non_char_moved = !(cfg!(target_os = "android") && self.is_playing());
+            let non_char_moved = !(cfg!(any(target_os = "android", target_os = "ios")) && self.is_playing());
             if non_char_moved {
                 self.lighting.lightgrid_moves = true;
                 self.lighting.lightocc_dirty = true;
@@ -2546,7 +2546,7 @@ impl Game {
             if px > POWERVR_MAX_PX {
                 scale = (POWERVR_MAX_PX / px).sqrt().clamp(0.35, 1.0);
             }
-        } else if cfg!(target_os = "android") && scale >= 0.999 {
+        } else if cfg!(any(target_os = "android", target_os = "ios")) && scale >= 0.999 {
             let px = (size[0] as f32) * (size[1] as f32);
             const MOBILE_PLAY_MAX_PX: f32 = 1_250_000.0;
             if px > MOBILE_PLAY_MAX_PX {

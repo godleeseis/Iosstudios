@@ -1079,20 +1079,20 @@ impl VirtualMousePad {
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn set_soft_virtual_mouse(active: bool) {
     crate::android::ime_bridge::set_soft_virtual_mouse(active);
 }
 
-#[cfg(all(not(target_os = "android"), not(test)))]
+#[cfg(all(not(any(target_os = "android", target_os = "ios")), not(test)))]
 fn set_soft_virtual_mouse(_active: bool) {}
 
-#[cfg(all(not(target_os = "android"), test))]
+#[cfg(all(not(any(target_os = "android", target_os = "ios")), test))]
 fn set_soft_virtual_mouse(active: bool) {
     test_capture::record_cursor(active);
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn emit_soft_mouse(
     action: i32,
     dx: f32,
@@ -1113,7 +1113,7 @@ fn emit_soft_mouse(
     );
 }
 
-#[cfg(all(not(target_os = "android"), not(test)))]
+#[cfg(all(not(any(target_os = "android", target_os = "ios")), not(test)))]
 fn emit_soft_mouse(
     _action: i32,
     _dx: f32,
@@ -1124,7 +1124,7 @@ fn emit_soft_mouse(
     _scroll_y: f32,
 ) {}
 
-#[cfg(all(not(target_os = "android"), test))]
+#[cfg(all(not(any(target_os = "android", target_os = "ios")), test))]
 fn emit_soft_mouse(
     action: i32,
     dx: f32,
@@ -1145,13 +1145,13 @@ fn emit_soft_mouse(
     });
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn is_physical_mouse_active() -> bool {
     crate::android::ime_bridge::is_physical_mouse_active()
         || rustudio_engine::touch_input::captured_hardware_mouse()
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn is_physical_mouse_active() -> bool {
     rustudio_engine::touch_input::captured_hardware_mouse()
 }

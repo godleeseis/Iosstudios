@@ -24,9 +24,9 @@ use ureq::Agent;
 ///
 /// Android cellular/Wi-Fi handshakes and CGNAT path switches can take longer
 /// than desktop links, so Android gets a slightly wider connect budget.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Default per-host idle keep-alive pool limit.
@@ -35,15 +35,15 @@ pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// half-close idle pooled sockets, causing `Peer disconnected` / `UnexpectedEof`
 /// on the next request. Disabling idle pooling on Android avoids reusing dead
 /// sockets while keeping connection reuse on desktop.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub const MAX_IDLE_CONNECTIONS_PER_HOST: usize = 0;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const MAX_IDLE_CONNECTIONS_PER_HOST: usize = 8;
 
 /// Default total idle keep-alive pool limit across all hosts.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub const MAX_IDLE_CONNECTIONS: usize = 0;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const MAX_IDLE_CONNECTIONS: usize = 24;
 
 /// Maximum total attempts for bounded automatic retry on transient failures

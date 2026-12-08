@@ -771,7 +771,7 @@ impl Editor {
             "import_audio" => self.import_audio_dialog(),
             "import_script" => self.import_script_dialog(),
             "import_3d" => {
-                if cfg!(target_os = "android")
+                if cfg!(any(target_os = "android", target_os = "ios"))
                     || !self.trigger_builtin_plugin_button("AssetImporter", Some("Mesh Importer"), Some("Import"))
                 {
                     self.import_3d_dialog();

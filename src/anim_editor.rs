@@ -460,7 +460,7 @@ impl Default for AnimEditorState {
             timeline_zoom: 1.0,
             timeline_pan: 0.0,
             tree_col_width: None,
-            pose_drawer_open: !cfg!(target_os = "android"),
+            pose_drawer_open: !cfg!(any(target_os = "android", target_os = "ios")),
             import_bar_open: false,
             collapsed_joints: HashSet::new(),
             locked_joints: HashSet::new(),
@@ -5897,7 +5897,7 @@ impl Editor {
         }
 
         let panel_w = ui.available_width().max(180.0);
-        let is_mobile = cfg!(target_os = "android") || panel_w < 760.0;
+        let is_mobile = cfg!(any(target_os = "android", target_os = "ios")) || panel_w < 760.0;
         let is_narrow = panel_w < 580.0;
         // Compact ~24px toolbar rows (22px mobile / 20px desktop controls + 1px top/bottom margin).
         let btn_h = if is_mobile { 30.0 } else { 20.0 };
@@ -6900,8 +6900,8 @@ impl Editor {
         let ruler_h = 19.0;
         let event_h = 18.0;
         let summary_h = 20.0;
-        let row_h = if cfg!(target_os = "android") { 23.0 } else { 22.0 };
-        let hit_radius = if cfg!(target_os = "android") { 14.0 } else { 9.5 };
+        let row_h = if cfg!(any(target_os = "android", target_os = "ios")) { 23.0 } else { 22.0 };
+        let hit_radius = if cfg!(any(target_os = "android", target_os = "ios")) { 14.0 } else { 9.5 };
         let dragging_kf_ref = self.ui.anim.dragging_kf.map(|(r, _, _)| r);
 
         // Compute major grid tick positions for crisp visual alignment across all lanes
@@ -8356,7 +8356,7 @@ impl Editor {
 
         // Render exact easing interpolation curves & per-point interactive drag handles
         let plot_painter = ui.painter_at(plot.expand(6.0));
-        let hit_r = if cfg!(target_os = "android") { 15.0 } else { 10.0 };
+        let hit_r = if cfg!(any(target_os = "android", target_os = "ios")) { 15.0 } else { 10.0 };
         let is_locked = self.ui.anim.locked_joints.contains(&joint_name);
         let outline_col = if pal.is_light { pal.border_strong } else { pal.canvas };
         let mut hit_points: Vec<(Pos2, f32)> = Vec::new();

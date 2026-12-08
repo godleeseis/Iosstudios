@@ -786,7 +786,7 @@ pub fn open_plugins_folder(m: &mut PluginManager) {
     match m.store.ensure_plugins_dir() {
         Ok(d) => {
             // (no file manager to hand it to on Android: the path is reported)
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             {
                 let opener = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
                 if std::env::var_os("RUSTUDIO_NO_OPEN").is_none() {

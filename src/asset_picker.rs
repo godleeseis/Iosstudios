@@ -17,7 +17,7 @@ use rbx_dom_weak::types::Ref;
 use rustudio_account::cloud::{CloudApi, Endpoints};
 use rustudio_account::session::Session;
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 use crate::file_dialog::Kind as FileDialogKind;
 use crate::file_dialog::Request as FileDialogRequest;
 use crate::toolbox::api::{self as tb_api, AnonHttp, Failure, Filters, Http, ListReq, SessionHttp, Source};
@@ -350,12 +350,12 @@ fn decode_resized_rgba(bytes: &[u8], max_dim: u32) -> Option<(egui::ColorImage, 
     ))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn read_system_clipboard() -> Option<String> {
     crate::android::clipboard::text_now().or_else(crate::android::clipboard::text)
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn read_system_clipboard() -> Option<String> {
     #[cfg(target_os = "macos")]
     let cmds: &[(&str, &[&str])] = &[("pbpaste", &[])];
@@ -781,9 +781,9 @@ pub struct AssetPicker {
     local_preview_rx: Option<Receiver<LocalPreviewDecoded>>,
 
     // Native / Android file picker owned by the Asset Picker
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     file_picker: Option<crate::android::storage::Picker>,
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     file_picker_rx: Option<Receiver<Option<PathBuf>>>,
 
     // Tab 3: Browse Roblox (Visual Card Grid / List)
@@ -845,12 +845,12 @@ impl AssetPicker {
         self.uploading = false;
         self.upload_rx = None;
         self.upload_error = None;
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             self.file_picker = None;
             crate::android::clipboard::prime();
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             self.file_picker_rx = None;
         }
@@ -888,11 +888,11 @@ impl AssetPicker {
         self.local_preview = None;
         self.local_preview_rx = None;
         self.thumbs.clear();
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             self.file_picker = None;
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             self.file_picker_rx = None;
         }
@@ -904,13 +904,13 @@ impl AssetPicker {
             .set_title(&format!("Choose {} File", self.category.label()))
             .add_filter(self.category.filter_label(), self.category.extensions());
 
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             self.file_picker = Some(crate::android::storage::Picker::new(req, FileDialogKind::PickFile));
             ctx.request_repaint();
         }
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             if self.file_picker_rx.is_some() {
                 return;
@@ -932,7 +932,7 @@ impl AssetPicker {
     /// Polls the file picker and updates `selected_file` / `asset_name` / local preview when chosen.
     /// Returns `true` if the Android in-app file picker is currently displayed on screen.
     fn poll_file_picker(&mut self, ctx: &egui::Context) -> bool {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             if let Some(picker) = self.file_picker.as_mut() {
                 if let Some(chosen) = picker.show(ctx) {
@@ -948,7 +948,7 @@ impl AssetPicker {
             false
         }
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let done = match self.file_picker_rx.as_ref() {
                 Some(rx) => match rx.try_recv() {

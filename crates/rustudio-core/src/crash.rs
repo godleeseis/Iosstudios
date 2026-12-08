@@ -15,9 +15,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// (`Android/data/<package>/files/crash`, readable over USB and `adb pull`
 /// without root; the cache folder is private and the system may clear it).
 pub fn dir() -> PathBuf {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     return crate::android_dirs::data_dir().join("crash");
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     crate::paths::cache().join("rustudio").join("crash")
 }
 
@@ -260,9 +260,9 @@ extern "C" fn on_signal(sig: libc::c_int, info: *mut libc::siginfo_t, ctx: *mut 
                     // stack, the maps) out of process. Capturing one here
                     // under the alarm has ended runs that were out of
                     // memory with SIGALRM instead, and no tombstone.
-                    #[cfg(target_os = "android")]
+                    #[cfg(any(target_os = "android", target_os = "ios"))]
                     libc::close(fd);
-                    #[cfg(not(target_os = "android"))]
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     {
                         libc::alarm(5);
                         // Not async-signal-safe; we are dying anyway.

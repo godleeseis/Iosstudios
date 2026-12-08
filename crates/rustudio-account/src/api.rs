@@ -642,9 +642,9 @@ impl Client {
             // Android: the Keystore-backed store failing mustn't lose a
             // session Roblox just accepted; it lasts until the app closes
             // and the report says why it won't be there next time.
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             eprintln!("[Warn] Roblox: signed in, but {e}; the session isn't kept for next time");
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             return Err(SignedOut::Rejected(format!("signed in, but {e}")));
         }
         let _ = c.remember_account();

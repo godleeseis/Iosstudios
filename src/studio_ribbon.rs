@@ -392,7 +392,7 @@ impl Editor {
                     let active_target = self.game.play_view_target().unwrap_or(PlayViewTarget::Client(0));
                     let client_count = self.game.play_client_count().max(1);
                     let server_auth = self.game.play_server_authority();
-                    let compact_sw = compact_right || cfg!(target_os = "android");
+                    let compact_sw = compact_right || cfg!(any(target_os = "android", target_os = "ios"));
                     let mut picked_target: Option<PlayViewTarget> = None;
 
                     ui.add_space(2.0);
@@ -538,7 +538,7 @@ impl Editor {
 
                 // Android quick-action strip (Undo, Redo, Duplicate, Delete, Focus):
                 // only shown when expanded so controls are never duplicated with the collapsed Zone 2 bar.
-                if cfg!(target_os = "android") && !self.ui.ribbon_collapsed {
+                if cfg!(any(target_os = "android", target_os = "ios")) && !self.ui.ribbon_collapsed {
                     let cur_x = ui.cursor().min.x;
                     let spare = (right_rect.min.x - 16.0 - tabs_total - cur_x).max(0.0);
                     let avail = spare.min(168.0);

@@ -252,7 +252,7 @@ pub fn parse_proc_statm_rss_mb(statm: &str, page_size_bytes: u64) -> Option<f32>
     Some(bytes as f32 / (1024.0 * 1024.0))
 }
 
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(any(target_os = "linux", any(target_os = "android", target_os = "ios")))]
 fn read_process_rss_mb() -> Option<f32> {
     let text = std::fs::read_to_string("/proc/self/statm").ok()?;
     let page_size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
@@ -262,7 +262,7 @@ fn read_process_rss_mb() -> Option<f32> {
     parse_proc_statm_rss_mb(&text, page_size as u64)
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "android")))]
+#[cfg(not(any(target_os = "linux", any(target_os = "android", target_os = "ios"))))]
 fn read_process_rss_mb() -> Option<f32> {
     None
 }

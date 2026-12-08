@@ -93,7 +93,7 @@ pub const ROTATE_SNAP_DEG: f32 = 45.0; // Studio Home toolbar rotate increment
 pub const MIN_PART_SIZE: f32 = 0.001;
 pub const GIZMO_ARROW_PX: f32 = 90.0;
 pub const GIZMO_RING_PX: f32 = 80.0;
-pub const GIZMO_HIT_PX: f32 = if cfg!(target_os = "android") { 22.0 } else { 10.0 };
+pub const GIZMO_HIT_PX: f32 = if cfg!(any(target_os = "android", target_os = "ios")) { 22.0 } else { 10.0 };
 /// Box select starts once the mouse is 3 px from the press
 /// (DraggerFramework DragSelector.updateDrag: `(location - start).Magnitude < 3`).
 pub const DRAG_SELECT_MIN_PX: f32 = 3.0;
@@ -235,13 +235,13 @@ pub const LIGHTOCC_MAX_STEPS: f32 = 24.0; // samples per light at most (one per 
 // Studio's encoded SrcAlpha blend (checks/laser-tag-parity/render/findings.md).
 
 // Undo
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub const UNDO_LIMIT: usize = 100;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const UNDO_LIMIT: usize = 500;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub const UNDO_BYTE_BUDGET: usize = 64 * 1024 * 1024;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const UNDO_BYTE_BUDGET: usize = 256 * 1024 * 1024;
 pub const UNDO_PENDING_CAP: usize = 10_000;
 pub const UNDO_MERGE_MS: u64 = 700;

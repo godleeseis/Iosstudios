@@ -18,8 +18,8 @@
 //! `src/main.rs` is the GUI entry point and calls [`run`]; the Android
 //! `cdylib` (crates/rustudio-android, the library `NativeActivity` loads)
 //! calls [`android::run`] from its `android_main` instead. What only one
-//! kind of system has is behind `#[cfg(target_os = "android")]` /
-//! `#[cfg(not(target_os = "android"))]`.
+//! kind of system has is behind `#[cfg(target_os = "android")]` / `"ios"`;
+//! what both phones share is `any(target_os = "android", target_os = "ios")`.
 
 pub mod asset_manager;
 pub mod asset_picker;
@@ -37,10 +37,20 @@ pub mod macos;
 pub mod cloud_ui;
 pub mod join_ui;
 pub mod app;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod native_loop;
 #[cfg(target_os = "android")]
 pub mod android;
+/// iOS. The phone code shared with Android (the soft keyboard's room, the
+/// in-app file picker, the text bar, the clipboard cache...) calls
+/// `crate::android::…`, so the iOS platform layer (src/ios/) is mounted
+/// under that same name: it reuses the Android files that have no Java in
+/// them and puts UIKit behind the functions the rest go through.
+#[cfg(target_os = "ios")]
+#[path = "ios/mod.rs"]
+pub mod android;
+#[cfg(target_os = "ios")]
+pub use android as ios;
 pub mod editor_joystick;
 pub mod graphics_settings;
 pub mod mobile_windows;
@@ -1542,9 +1552,9 @@ pub fn run() -> eframe::Result<()> {
     // The desktop's own winit loop keeps plugins ticking while the window
     // is hidden (src/native_loop.rs); the Android entry point runs eframe
     // with its AndroidApp (src/android/mod.rs), never this function.
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let r = native_loop::run("rustudio", options, create);
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     let r = eframe::run_native(
         "rustudio",
         options,

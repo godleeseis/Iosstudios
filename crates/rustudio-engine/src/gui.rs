@@ -2015,7 +2015,7 @@ impl Gui {
         self.prune_fonts = false;
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn enforce_image_budget(&mut self, keep_key: &str) {
         const MAX_GUI_IMAGE_BYTES: usize = 32 << 20;
         let img_bytes = |k: &str, size: [usize; 2]| -> usize {
@@ -2073,7 +2073,7 @@ impl Gui {
         }
     }
 
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     fn enforce_image_budget(&mut self, _keep_key: &str) {}
 
     /// Drops all cached GUI textures, mipmaps, FX textures, editable-image

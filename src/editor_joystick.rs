@@ -80,7 +80,7 @@ pub struct JoystickConfig {
 impl Default for JoystickConfig {
     fn default() -> Self {
         Self {
-            enabled: cfg!(target_os = "android"),
+            enabled: cfg!(any(target_os = "android", target_os = "ios")),
             size: DEFAULT_SIZE,
             opacity: DEFAULT_OPACITY,
             dead_zone: DEFAULT_DEAD_ZONE,
@@ -857,7 +857,7 @@ mod tests {
     #[test]
     fn config_defaults_and_clamping() {
         let def = JoystickConfig::default();
-        assert_eq!(def.enabled, cfg!(target_os = "android"));
+        assert_eq!(def.enabled, cfg!(any(target_os = "android", target_os = "ios")));
         assert_eq!(def.size, 112.0);
         assert_eq!(def.opacity, 0.55);
         assert_eq!(def.dead_zone, 0.12);

@@ -183,7 +183,7 @@ fn gui_drag_active() -> bool {
 }
 
 fn gui_precise_pointer() -> bool {
-    !cfg!(target_os = "android")
+    !cfg!(any(target_os = "android", target_os = "ios"))
         || rustudio_engine::touch_input::kbm_active()
         || rustudio_core::rustudio_settings::virtual_mouse_enabled()
 }
@@ -827,12 +827,12 @@ impl Editor {
     }
 
     fn handle_at(&self, rect: Rect, handles: &[(Handle, Vec<Pos2>)], p: Pos2) -> Option<Handle> {
-        let hit_px = if cfg!(target_os = "android") {
+        let hit_px = if cfg!(any(target_os = "android", target_os = "ios")) {
             22.0
         } else {
             mech::GIZMO_HIT_PX
         };
-        let rotate_hit_px = if cfg!(target_os = "android") {
+        let rotate_hit_px = if cfg!(any(target_os = "android", target_os = "ios")) {
             30.0
         } else {
             12.0
@@ -1203,7 +1203,7 @@ impl Editor {
             Stroke::new(1.0, Color32::from_rgba_unmultiplied(220, 230, 245, 36)),
         );
 
-        let base_stroke = if cfg!(target_os = "android") { 4.5 } else { 3.2 };
+        let base_stroke = if cfg!(any(target_os = "android", target_os = "ios")) { 4.5 } else { 3.2 };
         let active_stroke = 5.5;
         let radius = mech::GIZMO_RING_PX * wpp;
 
@@ -1283,7 +1283,7 @@ impl Editor {
         let outer_dimmed = active_axis.is_some() && !outer_active;
         let outer_w = if outer_active || outer_hover {
             active_stroke
-        } else if cfg!(target_os = "android") {
+        } else if cfg!(any(target_os = "android", target_os = "ios")) {
             3.2
         } else {
             2.4
@@ -2790,7 +2790,7 @@ impl Editor {
         if joints.is_empty() {
             return None;
         }
-        let hit_r = if cfg!(target_os = "android") { 18.0 } else { 11.0 };
+        let hit_r = if cfg!(any(target_os = "android", target_os = "ios")) { 18.0 } else { 11.0 };
         let mut best: Option<(f32, Ref)> = None;
         for &(part0, part1, c0_pos) in joints.iter() {
             let Some(p0) = self.game.scene.get(part0) else {

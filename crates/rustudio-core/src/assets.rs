@@ -87,7 +87,7 @@ pub fn content_dir() -> PathBuf {
 /// User-managed local `content/` overlay folders checked ahead of the built-in
 /// Studio `content/` folder for `rbxasset://` URIs.
 pub fn user_content_dirs() -> Vec<PathBuf> {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let mut dirs = vec![crate::paths::data().join("content")];
         let downloads = PathBuf::from("/storage/emulated/0/Download/Rustudio/content");
@@ -96,7 +96,7 @@ pub fn user_content_dirs() -> Vec<PathBuf> {
         }
         dirs
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         vec![crate::paths::data().join("rustudio/content")]
     }
@@ -236,9 +236,9 @@ fn path_map(
 
 /// Content made while the program runs (meshes and textures from imported
 /// FBX models), under `rbxtemp://rustudio/...` ids.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const GENERATED_MAX_BYTES: usize = 32 << 20;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const GENERATED_MAX_BYTES: usize = 192 << 20;
 const IMPORT_GENERATED_PREFIX: &str = "rbxtemp://rustudio/import/";
 
@@ -1594,9 +1594,9 @@ enum RbxThumbState {
     Failed(String),
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const RBXTHUMB_MAX_ENTRIES: usize = 64;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const RBXTHUMB_MAX_ENTRIES: usize = 512;
 
 static RBXTHUMB_STATES: Mutex<Option<HashMap<String, RbxThumbState>>> = Mutex::new(None);
@@ -1869,9 +1869,9 @@ impl AssetStore {
     }
 
     fn cache_in_memory(&mut self, a: AssetRef, b: Arc<Vec<u8>>) {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         const MAX_MEM_BYTES: usize = 32 << 20;
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         const MAX_MEM_BYTES: usize = 256 << 20;
         let total: usize = self.memory.values().map(|v| v.len()).sum();
         if total + b.len() > MAX_MEM_BYTES {
@@ -2437,9 +2437,9 @@ pub struct LoadedTexture {
 }
 
 /// Released pixels kept around for the next composite that shares them.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const LOOSE_PIXELS_BYTES: usize = 24 << 20;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const LOOSE_PIXELS_BYTES: usize = 192 << 20;
 
 #[derive(Default)]
@@ -4304,9 +4304,9 @@ struct MeshTrianglesCache {
     total_tris: usize,
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const MESH_TRIANGLES_MAX_ENTRIES: usize = 256;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const MESH_TRIANGLES_MAX_TRIS: usize = 250_000;
 
 static MESH_TRIANGLES_CACHE: Mutex<Option<MeshTrianglesCache>> = Mutex::new(None);
@@ -4425,7 +4425,7 @@ pub fn mesh_triangles(id: &str) -> Option<Arc<Vec<[Vec3; 3]>>> {
             if let Some(Some(old)) = cache.map.remove(id) {
                 cache.total_tris = cache.total_tris.saturating_sub(old.len());
             }
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             {
                 while !cache.order.is_empty()
                     && (cache.map.len() >= MESH_TRIANGLES_MAX_ENTRIES
@@ -4443,7 +4443,7 @@ pub fn mesh_triangles(id: &str) -> Option<Arc<Vec<[Vec3; 3]>>> {
                     cache.total_tris = cache.total_tris.saturating_add(new_tris);
                 }
             }
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             {
                 cache.map.insert(id.to_string(), tris.clone());
                 cache.order.push_back(id.to_string());

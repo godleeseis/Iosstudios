@@ -4436,7 +4436,7 @@ impl Physics {
         // one 240 Hz tick so simulation never stalls, then yield and drop excess
         // accumulator backlog if a low-end CPU exceeds the per-frame physics budget.
         let batch_start = std::time::Instant::now();
-        let wall_budget = std::time::Duration::from_millis(if cfg!(target_os = "android") { 28 } else { 40 });
+        let wall_budget = std::time::Duration::from_millis(if cfg!(any(target_os = "android", target_os = "ios")) { 28 } else { 40 });
         // The environmental throttle decides per 60 Hz frame (a group of
         // maxLevel ticks); an unthrottled frame's wall time feeds its level
         // (its ticks may span two batches).
@@ -7785,7 +7785,7 @@ fn par_pool() -> Option<&'static rapier3d::rayon::ThreadPool> {
         let threads = std::env::var("RUSTUDIO_PHYSICS_THREADS").ok()
             .and_then(|value| value.parse::<usize>().ok())
             .filter(|&count| count > 0)
-            .unwrap_or(if cfg!(target_os = "android") { 2 } else { 4 })
+            .unwrap_or(if cfg!(any(target_os = "android", target_os = "ios")) { 2 } else { 4 })
             .min(available);
         rapier3d::rayon::ThreadPoolBuilder::new()
             .num_threads(threads)

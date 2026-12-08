@@ -543,7 +543,7 @@ impl Editor {
         let dragging = egui::DragAndDrop::has_payload_of_type::<DragRefs>(ui.ctx());
         let mut scroll = egui::ScrollArea::both()
             .auto_shrink([false, false])
-            .scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(target_os = "android") { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() })
+            .scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(any(target_os = "android", target_os = "ios")) { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() })
             .id_salt("explorer_scroll");
         if let Some(target) = self.explorer.scroll_to.take() {
             if let Some(idx) = rows.iter().position(|(r, _)| *r == target) {
@@ -738,7 +738,7 @@ impl Editor {
         } else if row_idx % 2 == 1 {
             painter.rect_filled(rect, 0.0, pal.explorer_row_alt);
         }
-        let left_pad = if cfg!(target_os = "android") { 8.0 } else { 4.0 };
+        let left_pad = if cfg!(any(target_os = "android", target_os = "ios")) { 8.0 } else { 4.0 };
         let cb_w = if self.explorer.multi_select { 18.0 } else { 0.0 };
         if self.explorer.multi_select {
             let cb_rect = Rect::from_center_size(
@@ -785,7 +785,7 @@ impl Editor {
         // Only measure text width when the row is actually hot so we don't lay out every
         // visible row's name twice per frame.
         let show_plus = crate::studio_settings::flag("Studio", "Show plus button on hover in Explorer", true);
-        let touch_mode = cfg!(target_os = "android") || rustudio_core::rustudio_settings::mobile_floating_windows();
+        let touch_mode = cfg!(any(target_os = "android", target_os = "ios")) || rustudio_core::rustudio_settings::mobile_floating_windows();
         let row_hot = show_plus
             && (ui.rect_contains_pointer(rect) || (touch_mode && selected))
             && !egui::DragAndDrop::has_any_payload(ui.ctx());
@@ -861,7 +861,7 @@ impl Editor {
             actions.push(RowAction::InsertDialog(r, p.rect.right_bottom()));
             return;
         }
-        let tri_pad = if cfg!(target_os = "android") { 6.0 } else { 3.0 };
+        let tri_pad = if cfg!(any(target_os = "android", target_os = "ios")) { 6.0 } else { 3.0 };
         let on_tri = has_children && resp.interact_pointer_pos().is_some_and(|p| tri_rect.expand(tri_pad).contains(p));
         if resp.clicked() {
             if on_tri {

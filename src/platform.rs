@@ -7,7 +7,7 @@ use std::path::Path;
 /// (webbrowser); on Android an ACTION_VIEW Intent from the Activity, which
 /// also works from the worker threads the sign-in runs on.
 pub fn open_url(ctx: &egui::Context, url: &str) {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         match crate::android::jni::open_url(url) {
             Ok(()) => return,
@@ -48,7 +48,7 @@ pub fn resident_bytes() -> Option<u64> {
 /// The 1-minute load average as text, "?" where unknown.
 pub fn load_average() -> String {
     // (Bionic only has getloadavg from API 29, so Android reads nothing.)
-    #[cfg(all(unix, not(target_os = "android")))]
+    #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
     {
         let mut l = [0f64; 1];
         // SAFETY: getloadavg writes at most the one entry asked for.
@@ -173,7 +173,7 @@ mod tests {
             let rss = resident_bytes().expect("resident memory");
             assert!(rss > 1 << 20, "{rss}");
         }
-        if cfg!(all(unix, not(target_os = "android"))) {
+        if cfg!(all(unix, not(any(target_os = "android", target_os = "ios")))) {
             assert_ne!(load_average(), "?");
         }
     }

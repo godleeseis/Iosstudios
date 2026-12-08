@@ -6,14 +6,14 @@ use crate::{Error, Result};
 /// The keyring's error type (keyring-core's on every platform).
 pub(crate) type KeyringError = keyring::Error;
 
-/// Android: the `keyring` crate has no store here (its `Entry::new` answers
+/// Android and iOS: the `keyring` crate has no store here (its `Entry::new` answers
 /// NoDefaultStore), so entries go through keyring-core with
 /// android-native-keyring-store: secrets in a SharedPreferences file of the
 /// app's own, encrypted with a key the Android Keystore holds. The store is
 /// installed as keyring-core's default on first use; it needs the
 /// application context ndk-context carries, which android-activity sets
 /// before `android_main`.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 mod keyring {
     pub use keyring_core::Error;
 
@@ -22,13 +22,19 @@ mod keyring {
     fn init() -> keyring_core::Result<()> {
         static STORE: std::sync::OnceLock<std::result::Result<(), String>> = std::sync::OnceLock::new();
         let r = STORE.get_or_init(|| {
-            android_native_keyring_store::Store::new()
+            #[cfg(target_os = "android")]
+            let store = android_native_keyring_store::Store::new();
+            // iOS: the data-protection keychain (the only Apple store iOS
+            // has), under the app's own access group.
+            #[cfg(target_os = "ios")]
+            let store = apple_native_keyring_store::protected::Store::new();
+            store
                 .map(|store| keyring_core::set_default_store(store))
                 .map_err(|e| e.to_string())
         });
         match r {
             Ok(()) => Ok(()),
-            Err(e) => Err(Error::Invalid("Android keystore".to_string(), e.clone())),
+            Err(e) => Err(Error::Invalid(if cfg!(target_os = "ios") { "iOS keychain" } else { "Android keystore" }.to_string(), e.clone())),
         }
     }
 

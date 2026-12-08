@@ -889,7 +889,7 @@ impl Editor {
             &sn.json_http,
         );
 
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             ui.add_space(4.0);
             let adb_cmd = format!("adb forward tcp:{port} tcp:{port}");
@@ -902,7 +902,7 @@ impl Editor {
             );
         }
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             ui.add_space(4.0);
             egui::CollapsingHeader::new(

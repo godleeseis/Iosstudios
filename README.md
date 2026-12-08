@@ -23,6 +23,8 @@ Rustudio is very much a beta/prototype on Android, but provides a portable Roblo
 
 > Contributions are super welcome — **please read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing** so your PR follows our architecture, mobile rules, and test checklist. Come hang out, ask for help or report bugs on the [Discord](https://discord.gg/8EX6cpgsRx).
 
+> **iOS:** this fork also builds for iPhone / iPad — see [docs/IOS.md](docs/IOS.md). The IPA comes from the *iOS IPA Build* GitHub Action.
+
 ## Features
 
 - **Android Mobile UI (`com.logosforgestudios.rustudio`):** Native Vulkan/GLES3 mobile build with touch-friendly floating collapsible panels for Explorer, Properties, Output, and Toolbox.

@@ -398,7 +398,7 @@ fn media(lua: &Lua) -> mlua::Result<mlua::AppDataRefMut<'_, Media>> {
 
 // ------------------------------------------------------------ decoded audio
 
-const PCM_CACHE_BUDGET: usize = if cfg!(target_os = "android") {
+const PCM_CACHE_BUDGET: usize = if cfg!(any(target_os = "android", target_os = "ios")) {
     24 * 1024 * 1024
 } else {
     128 * 1024 * 1024

@@ -6611,7 +6611,7 @@ pub fn luau_flags() {
 
 /// Scales the Android Luau VM memory cap to the device's physical RAM so 6-12 GB
 /// phones don't hit false `LUA_ERRMEM` while keeping low-RAM devices safe from LMK.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn android_luau_memory_limit(edit_mode: bool) -> usize {
     use std::sync::OnceLock;
     static TOTAL_RAM_MIB: OnceLock<u64> = OnceLock::new();
@@ -6642,7 +6642,7 @@ impl Runtime {
         domains::plugin_api::freeze();
         luau_flags();
         let lua = Lua::new();
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let _ = lua.set_memory_limit(android_luau_memory_limit(false));
         // Scripts marked --!native (and @native functions) run as native
         // code, as in Roblox (vendor mlua state/raw.rs: other chunks are
@@ -6727,7 +6727,7 @@ impl Runtime {
                         "ScriptTimeoutLength",
                         mech::SCRIPT_TIMEOUT_S as f64,
                     );
-                    #[cfg(target_os = "android")]
+                    #[cfg(any(target_os = "android", target_os = "ios"))]
                     {
                         let is_edit = world(lua).ok().is_some_and(|w| w.mode == RunMode::Edit);
                         if is_edit && (limit <= 0.0 || limit > 2.5) {
@@ -7663,7 +7663,7 @@ impl Runtime {
         self.doc_id
             .store(world.d().id, std::sync::atomic::Ordering::Relaxed);
         let _ = doc::workspace_server_authority(world.d());
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let limit = android_luau_memory_limit(world.mode == RunMode::Edit);
             let _ = self.lua.set_memory_limit(limit);
@@ -7968,7 +7968,7 @@ impl Runtime {
                 }
                 continue;
             }
-            if cfg!(target_os = "android")
+            if cfg!(any(target_os = "android", target_os = "ios"))
                 && !t.legacy
                 && budgeted
                 && started.elapsed() >= Duration::from_millis(12)
@@ -8188,7 +8188,7 @@ impl Runtime {
     pub fn gc_step(&self, dt: f64) {
         let lua = &self.lua;
         let used = lua.used_memory();
-        let gc_threshold = if cfg!(target_os = "android") {
+        let gc_threshold = if cfg!(any(target_os = "android", target_os = "ios")) {
             8 * 1024 * 1024
         } else {
             32 * 1024 * 1024
@@ -8271,7 +8271,7 @@ impl Runtime {
     pub fn dispatch(&self) {
         let lua = &self.lua;
         let dispatch_started = Instant::now();
-        let android_budgeted = cfg!(target_os = "android") && !rustudio_core::sim_clock::on();
+        let android_budgeted = cfg!(any(target_os = "android", target_os = "ios")) && !rustudio_core::sim_clock::on();
         for round in 0..mech::MAX_DISPATCH_ROUNDS {
             if android_budgeted && round > 0 && dispatch_started.elapsed() >= Duration::from_millis(16) {
                 return;

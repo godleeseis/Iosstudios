@@ -121,10 +121,10 @@ pub fn open_url(url: &str) {
     let _ = std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn();
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("open").arg(url).spawn();
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_os = "macos", any(target_os = "android", target_os = "ios")))))]
     let _ = std::process::Command::new("xdg-open").arg(url).spawn();
     // Android has no opener to spawn: an ACTION_VIEW Intent from the Activity.
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     if let Err(e) = crate::android::jni::open_url(url) {
         log::warn!("open {url}: {e}");
     }
@@ -530,7 +530,7 @@ impl Editor {
         let max_h = (ui.clip_rect().max.y - anchor.y - 20.0).max(160.0).min(520.0);
         let area = toolbox_popup(ui, "tbham", anchor + Vec2::new(8.0, 0.0), |ui| {
             ui.set_width(w);
-            egui::ScrollArea::vertical().max_height(max_h).scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(target_os = "android") { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() }).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(max_h).scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(any(target_os = "android", target_os = "ios")) { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() }).show(ui, |ui| {
                 for t in categories::TOP {
                     let open = self.toolbox.ui.expanded.contains(t.key) || t.key == "3d" && self.toolbox.ui.expanded.is_empty();
                     let kids = categories::children(t.key);
@@ -605,7 +605,7 @@ impl Editor {
     /// (across hiding and restarts) and reports when the end is near.
     fn scroll_view(&mut self, ui: &mut egui::Ui, add: impl FnOnce(&mut Self, &mut egui::Ui, Rect) -> ()) -> bool {
         let key = self.view_key();
-        let mut sa = egui::ScrollArea::vertical().id_salt(("tbscroll", key.clone())).auto_shrink([false, false]).scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(target_os = "android") { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() });
+        let mut sa = egui::ScrollArea::vertical().id_salt(("tbscroll", key.clone())).auto_shrink([false, false]).scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(any(target_os = "android", target_os = "ios")) { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() });
         if self.toolbox.ui.scroll_to_top {
             sa = sa.vertical_scroll_offset(0.0);
             self.toolbox.ui.scroll_to_top = false;
@@ -1093,7 +1093,7 @@ impl Editor {
         // (Studio's decal / video / font cards show no price line)
         let price = if matches!(Kind::from_asset_type(a.type_id), Some(Kind::Decal | Kind::Video | Kind::Font)) { String::new() } else { a.price.label(true) };
         ui.painter().text(Pos2::new(r.min.x + 2.0, y), Align2::LEFT_TOP, &price, FontId::proportional(11.5), pal.text_muted);
-        let show_touch_info = cfg!(target_os = "android");
+        let show_touch_info = cfg!(any(target_os = "android", target_os = "ios"));
         if show_touch_info || (hovered && !small) {
             let btn_sz = if small { 20.0 } else { 24.0 };
             let mr = Rect::from_min_size(Pos2::new(thumb_r.max.x - btn_sz - 2.0, thumb_r.min.y + 2.0), Vec2::splat(btn_sz));
@@ -1926,7 +1926,7 @@ impl Editor {
             let ui = &mut inner;
             egui::Frame::new().fill(pal.panel).stroke(Stroke::new(1.0, pal.border)).corner_radius(8.0).inner_margin(10.0).show(ui, |ui| {
                 ui.set_width(sheet.width() - 20.0);
-                egui::ScrollArea::vertical().max_height(sheet.height() - 20.0).scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(target_os = "android") { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() }).show(ui, |ui| {
+                egui::ScrollArea::vertical().max_height(sheet.height() - 20.0).scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(any(target_os = "android", target_os = "ios")) { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() }).show(ui, |ui| {
                     ui.label(egui::RichText::new("Sort By").font(bold(13.0)).color(current_pal().text));
                     ui.radio_value(&mut f.sort, Sort::Relevance, "Relevance");
                     ui.radio_value(&mut f.sort, Sort::Ratings, "Rating");

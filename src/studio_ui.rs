@@ -174,7 +174,7 @@ impl Default for UiState {
             play_full: match std::env::var("RUSTUDIO_PLAY_FULL").ok().as_deref() {
                 Some("0") => false,
                 Some(_) => true,
-                None => cfg!(target_os = "android"),
+                None => cfg!(any(target_os = "android", target_os = "ios")),
             },
             grid_size: rustudio_core::mech::GRID_SPACING,
             about: false,

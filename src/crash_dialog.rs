@@ -10,7 +10,7 @@
 use crate::crash::{self, CrashReport};
 use crate::studio_ui::theme;
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 /// Banner state displayed inside the crash dialog after an action.
@@ -26,7 +26,7 @@ pub struct CrashDialogState {
     report: Option<CrashReport>,
     open: bool,
     status: Option<StatusBanner>,
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     desktop_export_rx: Option<Receiver<Result<String, Option<String>>>>,
 }
 
@@ -46,7 +46,7 @@ impl CrashDialogState {
             report,
             open,
             status: None,
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             desktop_export_rx: None,
         }
     }
@@ -57,7 +57,7 @@ impl CrashDialogState {
             report: None,
             open: false,
             status: None,
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             desktop_export_rx: None,
         }
     }
@@ -262,7 +262,7 @@ impl CrashDialogState {
         }
         if copy_clicked {
             ctx.copy_text(report.full_text.clone());
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             crate::android::clipboard::set(report.full_text.clone());
             self.status = Some(StatusBanner::Success(
                 "Copied full crash report to clipboard.".to_string(),
@@ -288,7 +288,7 @@ impl CrashDialogState {
     fn trigger_export(&mut self, ctx: &egui::Context, report: &CrashReport) {
         let suggested_name = Self::suggested_export_name(report);
 
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let _ = ctx;
             match crate::android::crash_export::export_crash_txt_saf(
@@ -307,7 +307,7 @@ impl CrashDialogState {
             }
         }
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let dialog = rfd::AsyncFileDialog::new()
                 .set_title("Export Crash Report")
@@ -354,7 +354,7 @@ impl CrashDialogState {
     }
 
     fn poll_export_feedback(&mut self) {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             if let Some(st) = crate::android::crash_export::poll_export_status() {
                 self.status = Some(match st {
@@ -371,7 +371,7 @@ impl CrashDialogState {
             }
         }
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let Some(rx) = &self.desktop_export_rx else {
                 return;

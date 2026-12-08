@@ -44,11 +44,11 @@ const SIGNAL_HEADER_CAP: usize = 4096;
 /// On Android: `<filesDir>/crashes` (persistent app data directory).
 /// On desktop: `<cache>/rustudio/crashes`.
 pub fn dir() -> PathBuf {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         crate::android::files_dir().join("crashes")
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         rustudio_core::paths::cache().join("rustudio").join("crashes")
     }
@@ -106,7 +106,7 @@ pub struct DeviceInfo {
 
 impl DeviceInfo {
     fn collect() -> Self {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             Self {
                 manufacturer: getprop("ro.product.manufacturer"),
@@ -116,7 +116,7 @@ impl DeviceInfo {
                 cpu_abi: getprop("ro.product.cpu.abi"),
             }
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             Self {
                 manufacturer: String::new(),
@@ -129,7 +129,7 @@ impl DeviceInfo {
     }
 
     fn format_lines(&self) -> String {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             format!(
                 "Manufacturer: {}\nModel: {}\nAndroid Release: {} (SDK {})\nCPU ABI: {}",
@@ -140,7 +140,7 @@ impl DeviceInfo {
                 non_empty(&self.cpu_abi, std::env::consts::ARCH),
             )
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             format!(
                 "Platform: {}/{}\nCPU ABI: {}",
@@ -157,7 +157,7 @@ fn non_empty<'a>(s: &'a str, fallback: &'a str) -> &'a str {
     if trimmed.is_empty() { fallback } else { trimmed }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn getprop(key: &str) -> String {
     let fast = crate::android::system_property(key);
     if !fast.trim().is_empty() {
@@ -191,7 +191,7 @@ fn read_meminfo_summary() -> String {
 
 /// Best-effort `logcat -d -t 500` capture on Android.
 fn capture_logcat(max_lines: usize) -> String {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let count = max_lines.to_string();
         match std::process::Command::new("logcat")
@@ -212,7 +212,7 @@ fn capture_logcat(max_lines: usize) -> String {
             Err(e) => format!("(logcat unavailable: {e})"),
         }
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let _ = max_lines;
         "(logcat only available on Android)".to_string()
@@ -331,7 +331,7 @@ static PUBLIC_SIGNAL_PATH: OnceLock<CString> = OnceLock::new();
 /// works on API 29+ even without All Files Access, with direct filesystem write
 /// as fallback) so users can recover logs even after a black-screen crash.
 fn auto_export_public_crash(file_name: &str, body: &str) -> bool {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         if crate::android::crash_export::save_to_downloads_android(file_name, body.as_bytes()).is_ok() {
             return true;
@@ -345,7 +345,7 @@ fn auto_export_public_crash(file_name: &str, body: &str) -> bool {
         }
         false
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let _ = (file_name, body);
         false
@@ -677,7 +677,7 @@ unsafe fn extract_si_addr(info: *const libc::siginfo_t) -> usize {
     if info.is_null() {
         return 0;
     }
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         (*info).si_addr() as usize
     }
@@ -694,7 +694,7 @@ unsafe fn extract_si_addr(info: *const libc::siginfo_t) -> usize {
         }
         (*(info.cast::<LinuxSigFault>())).si_addr as usize
     }
-    #[cfg(not(any(target_os = "android", target_os = "linux")))]
+    #[cfg(not(any(any(target_os = "android", target_os = "ios"), target_os = "linux")))]
     {
         (*info).si_addr as usize
     }
@@ -966,7 +966,7 @@ fn record_exported_download(crash_dir: &Path, file_path: &Path, file_name: &str)
 /// each to `Download/Rustudio/crashes/` via `save_to_downloads_android()`, and
 /// records it so every panic, signal, or core crash appears in Downloads.
 pub fn sync_unexported_crashes_to_downloads() {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         use std::collections::HashSet;
 

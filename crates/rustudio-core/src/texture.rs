@@ -37,9 +37,9 @@ pub fn decode(bytes: &[u8]) -> Result<Rgba, String> {
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const MAX_DECODE_DIM: u32 = 2048;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const MAX_DECODE_DIM: u32 = 4096;
 
 fn cap_decoded_image(img: image::DynamicImage) -> Rgba {
@@ -659,9 +659,9 @@ pub type Decoded = Result<(Rgba, Option<Vec<u8>>, Option<Waiting>), String>;
 /// load's hundreds of images (each with its mip chain, ~10 MB at 1024²)
 /// otherwise all sat in memory at once.
 static WAITING_BYTES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const WAITING_LIMIT: usize = 48 << 20;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const WAITING_LIMIT: usize = 192 << 20;
 
 /// A decoded image's share of WAITING_BYTES, given back when it is dropped

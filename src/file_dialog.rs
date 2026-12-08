@@ -18,7 +18,7 @@
 //! Callers describe the dialog with a [`Request`], the same on every system.
 
 use std::path::PathBuf;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 use rbx_dom_weak::types::Ref;
@@ -143,7 +143,7 @@ impl Request {
 
     /// Whether `path`'s extension passes the filters (no filters: anything).
     /// The Android picker filters its listing with this; rfd does its own.
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
     pub fn accepts(&self, path: &std::path::Path) -> bool {
         if self.filters.is_empty() {
             return true;
@@ -152,7 +152,7 @@ impl Request {
         self.filters.iter().any(|(_, exts)| exts.iter().any(|e| e.eq_ignore_ascii_case(&ext)))
     }
 
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub(crate) fn into_rfd(self) -> rfd::AsyncFileDialog {
         let mut d = rfd::AsyncFileDialog::new();
         if let Some(t) = &self.title {
@@ -174,12 +174,12 @@ impl Request {
 
 #[derive(Default)]
 pub struct Dialogs {
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pending: Option<(Purpose, Receiver<Option<PathBuf>>)>,
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pending_multi: Option<(Purpose, Receiver<Vec<PathBuf>>)>,
     /// (the picker, and whether it was asked for several files: `poll_multi`)
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pending: Option<(Purpose, crate::android::storage::Picker, bool)>,
     /// Repainted when a dialog closes (the UI may be idle meanwhile).
     pub ctx: Option<egui::Context>,
@@ -193,18 +193,18 @@ impl Dialogs {
     /// A dialog is open.
     #[allow(dead_code)]
     pub fn busy(&self) -> bool {
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             self.pending.is_some() || self.pending_multi.is_some()
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             self.pending.is_some()
         }
     }
 
     /// Opens the dialog; false (and nothing happens) while another is open.
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn start(&mut self, purpose: Purpose, request: Request, kind: Kind) -> bool {
         if self.busy() {
             return false;
@@ -233,7 +233,7 @@ impl Dialogs {
     }
 
     /// Opens a multi-file picker dialog.
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn start_multi(&mut self, purpose: Purpose, request: Request) -> bool {
         if self.busy() {
             return false;
@@ -258,7 +258,7 @@ impl Dialogs {
     }
 
     /// The finished dialog's purpose and path (None: cancelled).
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn poll(&mut self) -> Option<(Purpose, Option<PathBuf>)> {
         let (_, rx) = self.pending.as_ref()?;
         let path = match rx.try_recv() {
@@ -270,7 +270,7 @@ impl Dialogs {
     }
 
     /// The finished multi-file dialog's purpose and chosen paths (empty: cancelled).
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn poll_multi(&mut self) -> Option<(Purpose, Vec<PathBuf>)> {
         let (_, rx) = self.pending_multi.as_ref()?;
         let paths = match rx.try_recv() {
@@ -282,19 +282,19 @@ impl Dialogs {
     }
 
     /// Opens rustudio's own picker; false while another is open.
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn start(&mut self, purpose: Purpose, request: Request, kind: Kind) -> bool {
         self.start_picker(purpose, request, kind, false)
     }
 
     /// Opens rustudio's own multi-select picker for `poll_multi`; false while
     /// another dialog is open.
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn start_multi(&mut self, purpose: Purpose, request: Request) -> bool {
         self.start_picker(purpose, request, Kind::PickFile, true)
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn start_picker(&mut self, purpose: Purpose, request: Request, kind: Kind, multi: bool) -> bool {
         if self.pending.is_some() {
             return false;
@@ -313,7 +313,7 @@ impl Dialogs {
 
     /// Draws the open picker (this is called once per frame from the app's
     /// update) and hands back its answer when it closes.
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn poll(&mut self) -> Option<(Purpose, Option<PathBuf>)> {
         let ctx = self.ctx.clone()?;
         let (_, picker, multi) = self.pending.as_mut()?;
@@ -326,7 +326,7 @@ impl Dialogs {
 
     /// The multi-select picker opened by `start_multi`: all chosen files
     /// (empty: cancelled).
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn poll_multi(&mut self) -> Option<(Purpose, Vec<PathBuf>)> {
         let ctx = self.ctx.clone()?;
         let (_, picker, multi) = self.pending.as_mut()?;
@@ -338,7 +338,7 @@ impl Dialogs {
     }
 }
 
-#[cfg(all(test, not(target_os = "android")))]
+#[cfg(all(test, not(any(target_os = "android", target_os = "ios"))))]
 mod tests {
     use super::*;
 

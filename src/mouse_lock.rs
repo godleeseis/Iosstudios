@@ -33,7 +33,7 @@ pub fn note_window(wayland: Option<bool>) {
         // (Android: no cursor at all; detect_locks' answer stands, else a
         // game grab would fall back to Confined and send a cursor position
         // every frame, which winit rejects with a logged warning each)
-        let _ = LOCKS.set(w || cfg!(target_os = "macos") || cfg!(target_os = "android"));
+        let _ = LOCKS.set(w || cfg!(target_os = "macos") || cfg!(any(target_os = "android", target_os = "ios")));
     }
 }
 
@@ -44,7 +44,7 @@ fn detect_locks() -> bool {
     // Android: no cursor to lock or confine; a finger's travel must never
     // be taken for a lock that failed (the look would end up Confined and
     // re-centring a pointer that isn't there).
-    if cfg!(target_os = "android") {
+    if cfg!(any(target_os = "android", target_os = "ios")) {
         return true;
     }
     if cfg!(all(unix, not(target_os = "macos"))) {

@@ -60,7 +60,7 @@ struct BootGuard {
     loading_name: String,
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn plugin_mime_type(file_name: &str) -> &'static str {
     let lower = file_name.to_ascii_lowercase();
     if lower.ends_with(".lua") || lower.ends_with(".luau") {
@@ -76,7 +76,7 @@ fn plugin_mime_type(file_name: &str) -> &'static str {
 /// `Download/Rustudio/Plugins/` on Android (in the background so the UI never
 /// stalls). On desktop this is a no-op unless explicit backup is invoked.
 pub fn backup_plugin_bytes_async(file_name: String, bytes: Vec<u8>) {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let mime = plugin_mime_type(&file_name);
         let _ = std::thread::Builder::new()
@@ -92,7 +92,7 @@ pub fn backup_plugin_bytes_async(file_name: String, bytes: Vec<u8>) {
                 }
             });
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let _ = (file_name, bytes);
     }
@@ -101,7 +101,7 @@ pub fn backup_plugin_bytes_async(file_name: String, bytes: Vec<u8>) {
 fn anr_flag_paths(store_root: &std::path::Path) -> Vec<std::path::PathBuf> {
     #[allow(unused_mut)]
     let mut paths = vec![store_root.join("crashes").join("last_anr_flag.txt")];
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let android_flag = crate::android::files_dir()
             .join("crashes")
@@ -1029,7 +1029,7 @@ impl PluginManager {
         let mut err_count = 0usize;
         let mut last_err = String::new();
 
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             for path in local_files {
                 let Some(fname) = path.file_name().and_then(|n| n.to_str()) else {
@@ -1066,7 +1066,7 @@ impl PluginManager {
             msg
         }
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let backup_dir = self.store.root.join("PluginBackups");
             if let Err(e) = std::fs::create_dir_all(&backup_dir) {
@@ -1103,19 +1103,22 @@ impl PluginManager {
     pub fn restore_local_plugins_from_backup(&mut self) -> Result<usize, String> {
         #[cfg(target_os = "android")]
         let backup_dir = std::path::PathBuf::from("/storage/emulated/0/Download/Rustudio/Plugins");
-        #[cfg(not(target_os = "android"))]
+        // (where src/ios/crash_export.rs `save_bytes_to_downloads` puts them)
+        #[cfg(target_os = "ios")]
+        let backup_dir = crate::android::data_dir().join("Rustudio/Plugins");
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let backup_dir = self.store.root.join("PluginBackups");
 
         let entries = match std::fs::read_dir(&backup_dir) {
             Ok(rd) => rd,
             Err(_) => {
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 {
                     return Err(
                         "Cannot read Download/Rustudio/Plugins/ directly under Android Scoped Storage (or folder is empty). Use Import Plugin… > Browse File to pick your backed-up plugins from Download/Rustudio/Plugins/.".into(),
                     );
                 }
-                #[cfg(not(target_os = "android"))]
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 {
                     return Err(format!(
                         "Backup folder not found ({}). Click Backup first.",
@@ -1143,13 +1146,13 @@ impl PluginManager {
         candidates.sort();
 
         if candidates.is_empty() {
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             {
                 return Err(
                     "No readable .rbxm/.rbxmx/.lua files found in Download/Rustudio/Plugins/. Under Android Scoped Storage, pick files manually via Import Plugin… > Browse File.".into(),
                 );
             }
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             {
                 return Err(format!(
                     "No plugin files (.rbxm/.rbxmx/.lua) found in {}.",

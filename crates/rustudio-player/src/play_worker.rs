@@ -54,7 +54,7 @@ impl PlayWorker {
                 // jobs: its tick's server half can run before the next step
                 // arrives (Game::play_worker_idle).
                 let job = if game.play_worker_idle_due() {
-                    match queue.recv_timeout(std::time::Duration::from_micros(if cfg!(target_os = "android") { 1500 } else { 250 })) {
+                    match queue.recv_timeout(std::time::Duration::from_micros(if cfg!(any(target_os = "android", target_os = "ios")) { 1500 } else { 250 })) {
                         Ok(job) => job,
                         Err(mpsc::RecvTimeoutError::Timeout) => {
                             game.play_worker_idle();
@@ -106,7 +106,7 @@ impl Drop for PlayWorker {
         rustudio_engine::debugger::abort_pause();
         self.jobs.take();
         if let Some(thread) = self.thread.take() {
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             {
                 // Reap asynchronously on Android so stopping Play never blocks android_main's AInputQueue (ANR).
                 let _ = std::thread::Builder::new()
@@ -115,7 +115,7 @@ impl Drop for PlayWorker {
                         let _ = thread.join();
                     });
             }
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             {
                 let _ = thread.join();
             }
@@ -1026,7 +1026,7 @@ impl Game {
             return;
         }
         self.edit_audio.stop_playback();
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         if mode == RunMode::Play {
             for (level, text) in self.account.settle_for_play(std::time::Duration::from_secs(20), true) {
                 self.push_log(level, text);
@@ -1057,7 +1057,7 @@ impl Game {
             game.cam = cam;
             game.viewport_rect = viewport;
             game.account = account;
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             if mode == RunMode::Play {
                 for (level, text) in game.account.settle_for_play(std::time::Duration::from_secs(2), true) {
                     game.push_log(level, text);
@@ -1084,7 +1084,7 @@ impl Game {
             self.error("Play worker stopped during startup");
             return;
         };
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             // Never block android_main (Android's AInputQueue thread) during 5-9s Play startup
             // or InputDispatcher triggers a 5000ms ANR. Poll completion per frame instead.
@@ -1092,7 +1092,7 @@ impl Game {
             self.play_starting = Some(PendingPlayStart { worker, reply, mode, clear });
             return;
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let Ok((startup, source)) = reply.recv() else {
                 self.error("Play worker stopped during startup");
@@ -1126,7 +1126,7 @@ impl Game {
         }
         let dt = (dt + std::mem::take(&mut threaded.deferred_dt)).min(rustudio_core::mech::MAX_FRAME_DT);
         let follow_input = std::mem::take(&mut threaded.follow_local_input);
-        let wait_for_publication = (!cfg!(target_os = "android") && follow_input) || textbox_edit;
+        let wait_for_publication = (!cfg!(any(target_os = "android", target_os = "ios")) && follow_input) || textbox_edit;
         let edits = threaded.queued_edits.take().expect("edits scanned at this boundary");
         let input = Input::take(self, keyboard, edits);
         let mut source = threaded.source.take().expect("last snapshot was applied");
@@ -1219,7 +1219,7 @@ impl ThreadedPlay {
                     Err(mpsc::RecvTimeoutError::Timeout) => return Receive::Pending,
                     Err(mpsc::RecvTimeoutError::Disconnected) => None,
                 }
-            } else if cfg!(target_os = "android") && !rustudio_engine::debugger::is_paused() {
+            } else if cfg!(any(target_os = "android", target_os = "ios")) && !rustudio_engine::debugger::is_paused() {
                 // Short 3ms grace wait catches PlayWorker frames finishing 1-2ms after VSync,
                 // preventing stale-pose 0° -> 2x camera-jump judder during KBM mouse look.
                 match pending.recv_timeout(std::time::Duration::from_millis(3)) {

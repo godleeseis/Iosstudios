@@ -1160,7 +1160,7 @@ impl Game {
             // when CharacterAutoLoads is false: scripts commonly call
             // Players:GetHumanoidDescriptionFromUserId in PlayerAdded for lobby
             // or class-preview rigs.
-            let settle_wait = if cfg!(target_os = "android") {
+            let settle_wait = if cfg!(any(target_os = "android", target_os = "ios")) {
                 std::time::Duration::from_secs(2)
             } else {
                 std::time::Duration::from_secs(20)
@@ -1779,7 +1779,7 @@ impl Game {
             ));
         }
         drop(s);
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         rustudio_core::core_scripts::clear_patch_cache();
         rustudio_core::heap::trim();
     }
@@ -6095,7 +6095,7 @@ fn load_core_scripts(cdoc: &mut Document) -> Result<(rustudio_core::core_scripts
     let t0 = std::time::Instant::now();
     let (installed, cached) =
         rustudio_core::core_scripts::install_cached(cdoc, &path).map_err(|e| format!("CoreScripts: {e}"))?;
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         // Release the 49k-module PATCH_CACHE (~80-120 MB) immediately after cloning into the Play
         // DataModel so it doesn't stay dual-resident in unified RAM for the entire Play session.

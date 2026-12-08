@@ -85,7 +85,7 @@ fn poll_circular_headshot(ctx: &egui::Context, id: u64) -> Option<egui::TextureH
 }
 
 fn copy_login_code(ctx: &egui::Context, code: &str) {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     crate::android::clipboard::set(code.to_string());
     ctx.copy_text(code.to_string());
 }

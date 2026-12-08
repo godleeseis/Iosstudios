@@ -209,7 +209,7 @@ pub fn dock_style(style: &egui::Style) -> egui_dock::Style {
     s.tab.tab_body.bg_fill = p.panel;
     s.tab.tab_body.inner_margin = egui::Margin::same(4);
     s.separator.width = 2.0;
-    s.separator.extra_interact_width = if cfg!(target_os = "android") { 20.0 } else { 8.0 };
+    s.separator.extra_interact_width = if cfg!(any(target_os = "android", target_os = "ios")) { 20.0 } else { 8.0 };
     s.separator.color_idle = p.divider;
     s.separator.color_hovered = p.accent;
     s.separator.color_dragged = p.select;

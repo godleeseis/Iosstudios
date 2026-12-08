@@ -108,7 +108,7 @@ pub fn low_memory() -> bool {
 /// The 1-minute load average as text, "?" where unknown.
 pub fn load_average() -> String {
     // (Bionic only has getloadavg from API 29, so Android reads nothing.)
-    #[cfg(all(unix, not(target_os = "android")))]
+    #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
     {
         let mut l = [0f64; 1];
         // SAFETY: getloadavg writes at most the one entry asked for.
@@ -233,7 +233,7 @@ mod tests {
             let rss = resident_bytes().expect("resident memory");
             assert!(rss > 1 << 20, "{rss}");
         }
-        if cfg!(all(unix, not(target_os = "android"))) {
+        if cfg!(all(unix, not(any(target_os = "android", target_os = "ios")))) {
             assert_ne!(load_average(), "?");
         }
     }

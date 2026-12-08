@@ -14,14 +14,14 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 /// (Android: 512 B, desktop: 1 KB — a Play compiles most ModuleScripts twice,
 /// once a side; below this the hash costs what the compiler does.)
-const MIN_MEMORY: usize = if cfg!(target_os = "android") { 512 } else { 1024 };
+const MIN_MEMORY: usize = if cfg!(any(target_os = "android", target_os = "ios")) { 512 } else { 1024 };
 /// On a phone every launch is a cold process and the compiler is slower
 /// (a fighting game's 685 scripts, 7 MB of Luau, compiled again each
 /// launch otherwise): nearly everything the memory cache keeps goes to
 /// disk too (a few MB, one file a script, in the app's cache directory).
-const MIN_DISK: usize = if cfg!(target_os = "android") { 1024 } else { 256 * 1024 };
+const MIN_DISK: usize = if cfg!(any(target_os = "android", target_os = "ios")) { 1024 } else { 256 * 1024 };
 /// Bytecode held in memory at most (later sources compile as before).
-const MEMORY_CAP: usize = if cfg!(target_os = "android") { 32 * 1024 * 1024 } else { 768 * 1024 * 1024 };
+const MEMORY_CAP: usize = if cfg!(any(target_os = "android", target_os = "ios")) { 32 * 1024 * 1024 } else { 768 * 1024 * 1024 };
 
 /// Monotonic suffix for atomic `.tmp` writes so concurrent threads in the
 /// same process never race on the same temp file.
@@ -191,7 +191,7 @@ pub fn prewarm(sources: Vec<String>) {
     let _ = std::thread::Builder::new()
         .name("luau-prewarm-prep".into())
         .spawn(move || {
-            #[cfg(any(target_os = "linux", target_os = "android"))]
+            #[cfg(any(target_os = "linux", any(target_os = "android", target_os = "ios")))]
             unsafe {
                 libc::setpriority(libc::PRIO_PROCESS, 0, 10);
             }
@@ -225,7 +225,7 @@ pub fn prewarm(sources: Vec<String>) {
                 let _ = std::thread::Builder::new()
                     .name(format!("luau-prewarm-{t}"))
                     .spawn(move || {
-                #[cfg(any(target_os = "linux", target_os = "android"))]
+                #[cfg(any(target_os = "linux", any(target_os = "android", target_os = "ios")))]
                 unsafe {
                     libc::setpriority(libc::PRIO_PROCESS, 0, 10);
                 }

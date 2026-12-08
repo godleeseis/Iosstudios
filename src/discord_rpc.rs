@@ -220,7 +220,7 @@ fn format_user_mention(user: &str) -> String {
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn unix_now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -262,7 +262,7 @@ enum SdkAction {
 #[allow(dead_code)]
 #[derive(Default)]
 struct SharedState {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     result_fns: Option<ffi::ResultFns>,
     sdk_status: i32,
     last_sdk_error: Option<String>,
@@ -323,7 +323,7 @@ struct WorkerShared {
     notices: VecDeque<(bool, String)>,
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 struct WorkerHandle {
     shared: Arc<(Mutex<WorkerShared>, Condvar)>,
     join: Option<std::thread::JoinHandle<()>>,
@@ -354,7 +354,7 @@ pub fn notify_network_changed_global() {
     notify_app_resumed_global();
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 mod ffi {
     use super::{SharedState, TokenExchangeOutcome};
     use std::ffi::{c_char, c_void};
@@ -876,11 +876,11 @@ mod ffi {
 }
 
 pub struct DiscordRpc {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     lib: Option<ffi::Lib>,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     client: Option<ffi::DiscordClient>,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     load_attempted: bool,
     #[allow(dead_code)]
     shared: Arc<Mutex<SharedState>>,
@@ -920,7 +920,7 @@ pub struct DiscordRpc {
     resume_requested: bool,
     resume_probe_active: bool,
     last_global_resume_epoch: u64,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     worker: Option<WorkerHandle>,
 }
 
@@ -932,11 +932,11 @@ impl Default for DiscordRpc {
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
         Self {
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             lib: None,
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             client: None,
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             load_attempted: false,
             shared: Arc::new(Mutex::new(SharedState::default())),
             state: AuthState::NotConnected,
@@ -969,7 +969,7 @@ impl Default for DiscordRpc {
             resume_requested: false,
             resume_probe_active: false,
             last_global_resume_epoch: GLOBAL_RESUME_EPOCH.load(Ordering::Acquire),
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             worker: None,
         }
     }
@@ -1048,7 +1048,7 @@ impl DiscordRpc {
             self.reconnect_attempt = 0;
             self.next_reconnect_at = Some(now);
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if let Some(handle) = self.worker.as_ref() {
             if let Ok(mut w) = handle.shared.0.lock() {
                 w.resume_requested = true;
@@ -1129,7 +1129,7 @@ impl DiscordRpc {
     /// Starts the Discord Social SDK OAuth2 PKCE flow (Custom Tabs / Discord app).
     /// Callable from the "Connect Discord" modal button and Settings.
     pub fn begin_authorize(&mut self) {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             self.user_queried = false;
             self.notified_connected = false;
@@ -1152,7 +1152,7 @@ impl DiscordRpc {
             }
         }
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             self.user_queried = false;
             self.notified_connected = false;
@@ -1167,7 +1167,7 @@ impl DiscordRpc {
         }
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn begin_authorize_local_sdk(&mut self) {
         {
             if !self.ensure_initialized() {
@@ -1241,7 +1241,7 @@ impl DiscordRpc {
         }
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn ensure_initialized(&mut self) -> bool {
         if !self.load_attempted {
             self.load_attempted = true;
@@ -1283,7 +1283,7 @@ impl DiscordRpc {
         true
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn call_update_token(&mut self, access_token: &str) {
         let (Some(lib), Some(client)) = (self.lib.as_ref(), self.client.as_mut()) else {
             return;
@@ -1303,7 +1303,7 @@ impl DiscordRpc {
         }
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn call_refresh_token(&mut self, refresh_token: &str) {
         let (Some(lib), Some(client)) = (self.lib.as_ref(), self.client.as_mut()) else {
             return;
@@ -1323,7 +1323,7 @@ impl DiscordRpc {
         }
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn query_current_user(&mut self) {
         self.user_queried = true;
         let (Some(lib), Some(client)) = (self.lib.as_ref(), self.client.as_mut()) else {
@@ -1862,7 +1862,7 @@ impl DiscordRpc {
     /// Spawns the dedicated Android background worker thread that owns the Discord
     /// Social SDK FFI client and keeps `Discord_RunCallbacks()`, heartbeats, reconnects,
     /// token refreshes, and Rich Presence alive even while Android pauses the UI loop.
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn ensure_worker(&mut self) {
         if self.worker.is_some() {
             return;
@@ -1896,7 +1896,7 @@ impl DiscordRpc {
         log::info!("discord_rpc: started dedicated background worker thread");
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn worker_loop(pair: Arc<(Mutex<WorkerShared>, Condvar)>) {
         let mut inner = DiscordRpc::default();
         if let Ok(w) = pair.0.lock() {
@@ -1980,6 +1980,12 @@ impl DiscordRpc {
         Self::sync_android_keepalive_service(false);
     }
 
+    /// iOS has no foreground service to keep the presence alive with.
+    #[cfg(target_os = "ios")]
+    fn sync_android_keepalive_service(should_run: bool) {
+        ANDROID_SERVICE_ACTIVE.store(should_run, Ordering::Release);
+    }
+
     #[cfg(target_os = "android")]
     fn sync_android_keepalive_service(should_run: bool) {
         let prev = ANDROID_SERVICE_ACTIVE.swap(should_run, Ordering::AcqRel);
@@ -2007,7 +2013,7 @@ impl DiscordRpc {
         }
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn tick_local_sdk(&mut self, details: &str, state: &str) {
         if !self.ensure_initialized() {
             return;
@@ -2132,7 +2138,7 @@ impl DiscordRpc {
         }
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn clear_local_sdk(&mut self) {
         self.reset_local_fields();
         if let (Some(lib), Some(client)) = (self.lib.as_ref(), self.client.as_mut()) {
@@ -2204,7 +2210,7 @@ impl DiscordRpc {
         };
         let state = "RustudioAndroid".to_string();
 
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let now = Instant::now();
             let gap_resumed = now.saturating_duration_since(self.last_tick) >= RESUME_GAP_THRESHOLD;
@@ -2245,7 +2251,7 @@ impl DiscordRpc {
             }
         }
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let now = Instant::now();
             if now.saturating_duration_since(self.last_tick) >= RESUME_GAP_THRESHOLD {
@@ -2266,7 +2272,7 @@ impl DiscordRpc {
 
     pub fn clear(&mut self) {
         self.reset_local_fields();
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if let Some(handle) = self.worker.as_ref() {
             if let Ok(mut w) = handle.shared.0.lock() {
                 w.enabled = false;
@@ -2285,7 +2291,7 @@ impl DiscordRpc {
 
 impl Drop for DiscordRpc {
     fn drop(&mut self) {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if let Some(mut handle) = self.worker.take() {
             if let Ok(mut w) = handle.shared.0.lock() {
                 w.enabled = false;
@@ -2306,7 +2312,7 @@ impl Drop for DiscordRpc {
                 let _ = join.join();
             }
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if let (Some(lib), Some(mut client)) = (self.lib.as_ref(), self.client.take()) {
             unsafe {
                 if self.active {

@@ -17,7 +17,7 @@ pub fn trim() {
             libc::malloc_trim(0);
         }
     }
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         // bionic's allocators (scudo, jemalloc) keep freed pages for a
         // while too; `mallopt(M_PURGE, 0)` (malloc.h, API 28+) returns

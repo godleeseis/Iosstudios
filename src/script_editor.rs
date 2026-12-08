@@ -1346,9 +1346,9 @@ impl ScriptTabs {
 }
 
 fn apply_android_orientation(portrait: bool) {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     crate::android::orientation::set_portrait(portrait);
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let _ = portrait;
 }
 
@@ -1701,12 +1701,12 @@ impl Editor {
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 // Keep buttons clear of rounded phone corners / nav bar edge.
-                if cfg!(target_os = "android") {
+                if cfg!(any(target_os = "android", target_os = "ios")) {
                     ui.add_space(16.0);
                 }
                 ui.spacing_mut().item_spacing.x = 8.0;
                 ui.spacing_mut().button_padding = egui::vec2(12.0, 6.0);
-                let btn_h = if cfg!(target_os = "android") { 34.0 } else { 26.0 };
+                let btn_h = if cfg!(any(target_os = "android", target_os = "ios")) { 34.0 } else { 26.0 };
                 let max_btn = if is_maximized {
                     egui::Button::new(RichText::new("⤡ Exit").size(13.0).strong().color(pal.text_on_accent))
                         .fill(pal.accent)
@@ -2289,7 +2289,7 @@ impl Editor {
         // bottom of the Script Editor (sits right above the soft keyboard when open,
         // never clipped by content_rect, and strictly hidden in Landscape).
         let screen_rect = ui.ctx().viewport_rect();
-        let show_portrait_bar = cfg!(target_os = "android") && screen_rect.height() > screen_rect.width();
+        let show_portrait_bar = cfg!(any(target_os = "android", target_os = "ios")) && screen_rect.height() > screen_rect.width();
         let mut bar_select_mode = self.scripts.portrait_select_mode;
         let mut bar_slider_norm = self.scripts.portrait_slider_norm;
         let mut bar_slide_accum = self.scripts.portrait_slide_accum;
@@ -2592,11 +2592,11 @@ impl Editor {
                                     .add(egui::Button::new(RichText::new("Paste").size(12.5)).min_size(egui::vec2(54.0, btn_h)))
                                     .clicked()
                                 {
-                                    #[cfg(target_os = "android")]
+                                    #[cfg(any(target_os = "android", target_os = "ios"))]
                                     let text = crate::android::clipboard::text_now()
                                         .or_else(crate::android::clipboard::text)
                                         .unwrap_or_default();
-                                    #[cfg(not(target_os = "android"))]
+                                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
                                     let text = String::new();
                                     if !text.is_empty() {
                                         let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
@@ -2636,7 +2636,7 @@ impl Editor {
             if bar_acted || pointer_in_bar {
                 bar_keep_kb = true;
             }
-        } else if cfg!(target_os = "android") {
+        } else if cfg!(any(target_os = "android", target_os = "ios")) {
             let mut te_state = egui::TextEdit::load_state(ui.ctx(), editor_id).unwrap_or_default();
             let total_chars = buf.text.chars().count();
             let mut cur_range = te_state
@@ -2738,11 +2738,11 @@ impl Editor {
                             .add(egui::Button::new(RichText::new("Paste").size(12.0)).min_size(egui::vec2(50.0, btn_h)))
                             .clicked()
                         {
-                            #[cfg(target_os = "android")]
+                            #[cfg(any(target_os = "android", target_os = "ios"))]
                             let text = crate::android::clipboard::text_now()
                                 .or_else(crate::android::clipboard::text)
                                 .unwrap_or_default();
-                            #[cfg(not(target_os = "android"))]
+                            #[cfg(not(any(target_os = "android", target_os = "ios")))]
                             let text = String::new();
                             if !text.is_empty() {
                                 let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
@@ -3002,7 +3002,7 @@ impl Editor {
                     }
                     // The soft keyboard came up under the editor: the caret
                     // scrolls into the room left above it.
-                    #[cfg(target_os = "android")]
+                    #[cfg(any(target_os = "android", target_os = "ios"))]
                     crate::android::keyboard::reveal_cursor(ui, &out);
 
                     if let Some(cr) = out.cursor_range {

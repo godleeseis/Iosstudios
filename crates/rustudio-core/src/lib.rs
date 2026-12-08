@@ -29,7 +29,7 @@ pub mod load_trace;
 pub mod log;
 pub mod studio_content;
 pub mod paths;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub mod android_dirs;
 pub mod platform;
 pub mod assets;

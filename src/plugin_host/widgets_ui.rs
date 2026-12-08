@@ -485,7 +485,7 @@ pub struct PluginUi {
     /// Set centrally in `plugin_ui_note_open` when Android's soft keyboard
     /// releases a TextBox, consumed by `plugin_widget_ui` to surrender egui focus.
     last_mouse_moved: bool,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     surrender_widget_focus: bool,
 }
 
@@ -1187,7 +1187,7 @@ impl Editor {
 
     /// Which plugin panels the dock holds now (after its requests ran).
     pub fn plugin_ui_note_open(&mut self, is_open: impl Fn(&Tab) -> bool) {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             self.plugin_ui.surrender_widget_focus = false;
             if crate::android::keyboard::take_textbox_released() {
@@ -1264,7 +1264,7 @@ impl Editor {
             game: Game { cam, assets, render_state, fixed_dt, .. },
             ..
         } = self;
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if plugin_ui.surrender_widget_focus {
             resp.surrender_focus();
         }
@@ -1284,7 +1284,7 @@ impl Editor {
                 roots: Roots::Widget(r),
             },
         );
-        if cfg!(target_os = "android") {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
             let drag_rects = slot.gui.direct_drag_rects(rect);
             if !drag_rects.is_empty() {
                 ctx.data_mut(|d| {

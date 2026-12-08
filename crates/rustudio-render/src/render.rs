@@ -29,7 +29,7 @@ const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 pub(crate) fn scene_hdr_format(caps: &crate::gpu_caps::GpuCaps) -> wgpu::TextureFormat {
     if !caps.hdr_float_rt {
         wgpu::TextureFormat::Rgba8Unorm
-    } else if cfg!(target_os = "android")
+    } else if cfg!(any(target_os = "android", target_os = "ios"))
         && caps.backend != wgpu::Backend::Gl
         && caps.features.contains(wgpu::Features::RG11B10UFLOAT_RENDERABLE)
     {
@@ -1979,13 +1979,13 @@ pub(crate) struct Slab {
     free: std::sync::Mutex<[Vec<(u64, u64)>; 2]>,
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const SLAB_VERTEX_BYTES: u64 = 8 << 20;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const SLAB_VERTEX_BYTES: u64 = 32 << 20;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const SLAB_INDEX_BYTES: u64 = 4 << 20;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const SLAB_INDEX_BYTES: u64 = 16 << 20;
 
 impl Slab {
@@ -2603,7 +2603,7 @@ impl SeeThrough {
             encode,
             decode,
             layout,
-            linear: cfg!(target_os = "android") || std::env::var_os("RUSTUDIO_LINEAR_BLEND").is_some(),
+            linear: cfg!(any(target_os = "android", target_os = "ios")) || std::env::var_os("RUSTUDIO_LINEAR_BLEND").is_some(),
         }
     }
 
@@ -2703,7 +2703,7 @@ fn post_float_formats(caps: &crate::gpu_caps::GpuCaps) -> (wgpu::TextureFormat, 
         (Rgba8Unorm, Rgba8Unorm)
     } else if caps.backend == wgpu::Backend::Gl {
         (R16Float, Rg16Float)
-    } else if cfg!(target_os = "android") {
+    } else if cfg!(any(target_os = "android", target_os = "ios")) {
         // Keep full 32-bit float depth precision (prevents depth banding / Z-fighting)
         // while using 16-bit float for AO color/visibility buffers on mobile GPUs.
         (R32Float, Rg16Float)
@@ -3239,7 +3239,7 @@ impl GlPipelineBuilder {
                     "const VIEWPORT_SAMPLES: i32 = 4;",
                     &format!("const VIEWPORT_SAMPLES: i32 = {};", self.samples),
                 );
-                if cfg!(target_os = "android") {
+                if cfg!(any(target_os = "android", target_os = "ios")) {
                     source = source
                         .replace("const SSAO_DOWN_STEP: i32 = 2;", "const SSAO_DOWN_STEP: i32 = 4;")
                         .replace("const SSAO_STEPS: u32 = 7u;", "const SSAO_STEPS: u32 = 3u;")
@@ -3753,7 +3753,7 @@ impl ViewportPipelines {
         // Stock Android Vulkan drivers (especially Adreno 6xx) have internal
         // shader-compiler mutex races under concurrent vkCreateGraphicsPipelines
         // across detached background threads; use the already-built opaque_plain.
-        if cfg!(target_os = "android") {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
             return None;
         }
         static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -3787,7 +3787,7 @@ impl ViewportPipelines {
 /// ARB_shader_texture_image_samples, which pre-Skylake Intel drivers lack),
 /// and an OpenGL device draws one sample anyway (gpu_caps::sampled_msaa).
 fn startup_samples(caps: &crate::gpu_caps::GpuCaps) -> u32 {
-    if !cfg!(target_os = "android") && caps.sampled_msaa() { SAMPLES } else { 1 }
+    if !cfg!(any(target_os = "android", target_os = "ios")) && caps.sampled_msaa() { SAMPLES } else { 1 }
 }
 
 fn sample_slot(samples: u32) -> usize {
@@ -3829,7 +3829,7 @@ fn use_incremental_pipelines(caps: &crate::gpu_caps::GpuCaps) -> bool {
     if caps.backend == wgpu::Backend::Gl || caps.is_powervr() {
         return true;
     }
-    if cfg!(target_os = "android") && caps.backend == wgpu::Backend::Vulkan {
+    if cfg!(any(target_os = "android", target_os = "ios")) && caps.backend == wgpu::Backend::Vulkan {
         let name = caps.name.to_ascii_lowercase();
         let driver = caps.driver.to_ascii_lowercase();
         if name.contains("adreno") && !driver.contains("turnip") && !driver.contains("mesa") {
@@ -4475,7 +4475,7 @@ impl Renderer {
             // (Mali-G52), and Studio's default 8x on desktop.
             anisotropy_clamp: if caps.is_powervr() {
                 1
-            } else if cfg!(target_os = "android") {
+            } else if cfg!(any(target_os = "android", target_os = "ios")) {
                 2
             } else {
                 rustudio_core::mech::TEXTURE_ANISOTROPY
@@ -4684,7 +4684,7 @@ impl Renderer {
             // Mipmapped and anisotropic, like Studio: finely tiled textures
             // average out at a distance instead of sparkling.
             mipmap_filter: wgpu::MipmapFilterMode::Linear,
-            anisotropy_clamp: if cfg!(target_os = "android") { 2 } else { rustudio_core::mech::TEXTURE_ANISOTROPY },
+            anisotropy_clamp: if cfg!(any(target_os = "android", target_os = "ios")) { 2 } else { rustudio_core::mech::TEXTURE_ANISOTROPY },
             ..Default::default()
         });
         let glass_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -5139,7 +5139,7 @@ impl Renderer {
         // (not when the probe's set is the one-sample set already: OpenGL,
         // where it would be built twice)
         let prebuild_1x = !use_incremental_pipelines(&r.caps)
-            && ((r.probe_samples != 1 && one_sample_likely) || cfg!(target_os = "android"));
+            && ((r.probe_samples != 1 && one_sample_likely) || cfg!(any(target_os = "android", target_os = "ios")));
         if prebuild_1x && std::env::var_os("RUSTUDIO_NO_PIPELINE_PREBUILD").is_none() {
             let (device, queue) = (device.clone(), queue.clone());
             let (g, t, gl, tr, reduced, caps) = (r.globals_layout.clone(), r.tex_layout.clone(), r.glass_layout.clone(), r.terrain_layout.clone(), r.reduced, r.caps.clone());
@@ -5444,7 +5444,7 @@ impl Renderer {
         self.pending_upload_bytes += uploaded;
         if self.pending_upload_bytes >= 32 * 1024 * 1024 {
             queue.submit(std::iter::empty());
-            if cfg!(target_os = "android") || self.caps.is_powervr() {
+            if cfg!(any(target_os = "android", target_os = "ios")) || self.caps.is_powervr() {
                 let _ = device.poll(wgpu::PollType::Poll);
             } else {
                 let _ = device.poll(wgpu::PollType::wait_indefinitely());
@@ -5954,7 +5954,7 @@ impl Renderer {
         self.materials.cpu.push(maps.clone());
         self.materials.layers.insert(maps.pack, layer);
         if layer >= self.materials.capacity || self.materials.size != crate::matpack::LAYER_SIZE {
-            let step: u32 = if cfg!(target_os = "android") { 4 } else { 8 };
+            let step: u32 = if cfg!(any(target_os = "android", target_os = "ios")) { 4 } else { 8 };
             let cap = ((layer + 1).div_ceil(step) * step).max(step);
             let params = std::mem::take(&mut self.materials.params);
             let mut grown = MaterialArrays::with_params(device, crate::matpack::LAYER_SIZE, cap, self.materials.max_param_layers, params);
@@ -6339,7 +6339,7 @@ impl Renderer {
         }
         if let Some((pending_samples, rx)) = self.lower_pending.as_ref() {
             let pending_samples = *pending_samples;
-            if cfg!(target_os = "android") {
+            if cfg!(any(target_os = "android", target_os = "ios")) {
                 match rx.try_recv() {
                     Ok(p) => {
                         self.lower_pending = None;
@@ -6376,7 +6376,7 @@ impl Renderer {
         }
         if self.pipelines[slot].is_none()
             && self.lower_pending.is_none()
-            && cfg!(target_os = "android")
+            && cfg!(any(target_os = "android", target_os = "ios"))
             && !use_incremental_pipelines(&self.caps)
         {
             let (device, queue) = (rs.device.clone(), rs.queue.clone());
@@ -6493,7 +6493,7 @@ impl Renderer {
         // 1x1 dummy on PowerVR where SSAO is permanently skipped).
         let half = if self.caps.is_powervr() {
             [1, 1]
-        } else if cfg!(target_os = "android") {
+        } else if cfg!(any(target_os = "android", target_os = "ios")) {
             [size[0].div_ceil(4).max(1), size[1].div_ceil(4).max(1)]
         } else {
             [size[0].div_ceil(2).max(1), size[1].div_ceil(2).max(1)]
@@ -6740,7 +6740,7 @@ impl Renderer {
             "2x" => 2,
             "4x" => SAMPLES,
             _ => {
-                if low_detail || cfg!(target_os = "android") {
+                if low_detail || cfg!(any(target_os = "android", target_os = "ios")) {
                     1
                 } else {
                     SAMPLES
@@ -6752,7 +6752,7 @@ impl Renderer {
             "2x" => 2,
             "4x" => SAMPLES,
             _ => frame.quality.map_or(manual, |profile| {
-                if cfg!(target_os = "android") {
+                if cfg!(any(target_os = "android", target_os = "ios")) {
                     1
                 } else {
                     profile.samples()
@@ -6878,7 +6878,7 @@ impl Renderer {
         // radius (~2.5 px diameter) so sub-pixel specks don't burn mobile vertex/draw budget.
         let focal = size[1] as f32 * 0.5 / tan_half_fov.max(1e-3);
         let base_lod_px = frame.quality.map_or(rustudio_core::mech::LOD_MIN_PX, |p| p.lod_radius_pixels(size[1]));
-        let lod_px = if cfg!(target_os = "android") { base_lod_px.max(1.25) } else { base_lod_px };
+        let lod_px = if cfg!(any(target_os = "android", target_os = "ios")) { base_lod_px.max(1.25) } else { base_lod_px };
         let lod_k = lod_px / focal;
         let draw_distance = frame.quality.map_or(f32::INFINITY, |p| p.distance());
 
@@ -7458,13 +7458,13 @@ impl Renderer {
             // each snap step. On Android, distant cascades also drop casters
             // smaller than the cascade's EVSM-blurred texel footprint (invisible
             // in the shadow map) without popping visible near shadows.
-            let trim_from = if ci > 0 && (low_detail || cfg!(target_os = "android")) { cascade.centre } else { cam };
-            let shadow_lod_scale = if cfg!(target_os = "android") {
+            let trim_from = if ci > 0 && (low_detail || cfg!(any(target_os = "android", target_os = "ios"))) { cascade.centre } else { cam };
+            let shadow_lod_scale = if cfg!(any(target_os = "android", target_os = "ios")) {
                 [rustudio_core::mech::SHADOW_LOD_SCALE, 2.5, 3.5, 4.5][ci]
             } else {
                 rustudio_core::mech::SHADOW_LOD_SCALE
             };
-            let min_caster_radius = if cfg!(target_os = "android") && ci > 0 {
+            let min_caster_radius = if cfg!(any(target_os = "android", target_os = "ios")) && ci > 0 {
                 let texel_world = (2.0 * cascade.radius) / cascade.tile.max(1) as f32;
                 [0.0, 0.75, 1.5, 2.5][ci] * texel_world
             } else {
@@ -7527,7 +7527,7 @@ impl Renderer {
                 continue;
             };
             let terrain = |pass: &mut wgpu::RenderPass, solid: bool| {
-                if !solid && (!grass_shadows || ci >= 3 || (cfg!(target_os = "android") && ci >= 2)) {
+                if !solid && (!grass_shadows || ci >= 3 || (cfg!(any(target_os = "android", target_os = "ios")) && ci >= 2)) {
                     return;
                 }
                 let pipe = if !solid {
@@ -7929,7 +7929,7 @@ impl Renderer {
                                 if !box_visible(&face_planes, b.lo, b.hi) {
                                     continue;
                                 }
-                                let draw_count = if cfg!(target_os = "android") {
+                                let draw_count = if cfg!(any(target_os = "android", target_os = "ios")) {
                                     let r_min = (box_distance(pos, b.lo, b.hi) / (face_px as f32 * 0.5)) * 1.25;
                                     let radii = &self.st.radii[b.start as usize..(b.start + b.count) as usize];
                                     radii.partition_point(|r| *r >= r_min) as u32
@@ -7953,7 +7953,7 @@ impl Renderer {
                                     if !box_visible(&face_planes, b.lo, b.hi) {
                                         continue;
                                     }
-                                    let draw_count = if cfg!(target_os = "android") {
+                                    let draw_count = if cfg!(any(target_os = "android", target_os = "ios")) {
                                         let r_min = (box_distance(pos, b.lo, b.hi) / (face_px as f32 * 0.5)) * 1.25;
                                         let radii = &self.st.radii[b.start as usize..(b.start + b.count) as usize];
                                         radii.partition_point(|r| *r >= r_min) as u32
@@ -8751,7 +8751,7 @@ impl Renderer {
             ) {
             // On Android SSAO_FAST_APPLY uses direct multiplicative blending without
             // sampling scene_copy, eliminating a full-screen HDR copy every frame.
-            if !cfg!(target_os = "android") {
+            if !cfg!(any(target_os = "android", target_os = "ios")) {
                 encoder.copy_texture_to_texture(target.hdr.as_image_copy(), target.scene_copy.as_image_copy(),
                     wgpu::Extent3d { width: target.size[0], height: target.size[1], depth_or_array_layers: 1 });
                 crate::gpu_timing::mark(&mut encoder, "gpu: scene copy");
@@ -10376,7 +10376,7 @@ fn shader_source_all() -> String {
         m::EVSM_BLEED_CUT,
         m::LSHADOW_ATLAS / m::LSHADOW_FACE,
         m::LSHADOW_FACE as f32 / m::LSHADOW_ATLAS as f32,
-        format!("const SSAO_FAST_APPLY: bool = {};\nconst TERRAIN_CAPTURE_ID: bool = {};\nconst TERRAIN_CAPTURE_NO_AO: bool = {};\nconst DETILE_LEVELS: f32 = {:?};\nconst WANG_CELLS: f32 = {:?};\nconst MATERIAL_DIFFUSE_FADE_DEPTH: f32 = {:?};\nconst MATERIAL_LQ_DIFFUSE_CUTOFF: f32 = {:?};\n{}", cfg!(target_os = "android"), std::env::var_os("RUSTUDIO_TERRAIN_CAPTURE_ID").is_some(), std::env::var_os("RUSTUDIO_TERRAIN_CAPTURE_NO_AO").is_some(), m::DETILE_LEVELS, m::WANG_CELLS, m::MATERIAL_DIFFUSE_FADE_DEPTH, m::MATERIAL_LQ_DIFFUSE_CUTOFF, format!("{grass}{}", include_str!("shader.wgsl")))
+        format!("const SSAO_FAST_APPLY: bool = {};\nconst TERRAIN_CAPTURE_ID: bool = {};\nconst TERRAIN_CAPTURE_NO_AO: bool = {};\nconst DETILE_LEVELS: f32 = {:?};\nconst WANG_CELLS: f32 = {:?};\nconst MATERIAL_DIFFUSE_FADE_DEPTH: f32 = {:?};\nconst MATERIAL_LQ_DIFFUSE_CUTOFF: f32 = {:?};\n{}", cfg!(any(target_os = "android", target_os = "ios")), std::env::var_os("RUSTUDIO_TERRAIN_CAPTURE_ID").is_some(), std::env::var_os("RUSTUDIO_TERRAIN_CAPTURE_NO_AO").is_some(), m::DETILE_LEVELS, m::WANG_CELLS, m::MATERIAL_DIFFUSE_FADE_DEPTH, m::MATERIAL_LQ_DIFFUSE_CUTOFF, format!("{grass}{}", include_str!("shader.wgsl")))
     )
 }
 

@@ -49,7 +49,7 @@ impl Profile {
         }
     }
     pub fn samples(self) -> u32 {
-        if cfg!(target_os = "android") {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
             // Mobile tile-based GPUs (Mali/Adreno) stall heavily at 4x MSAA;
             // keep crisp 2x MSAA at top levels without frame-time spikes.
             match self.0 {
@@ -68,7 +68,7 @@ impl Profile {
         self.0 >= 20
     }
     pub fn shadow_tile_divisor(self) -> u32 {
-        if cfg!(target_os = "android") {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
             match self.0 {
                 1..=3 => 0,
                 4..=7 => 4,

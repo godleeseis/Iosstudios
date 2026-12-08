@@ -201,7 +201,7 @@ pub fn studio_bloom_schedule(size: [u32; 2], bloom_size: f32, post_fx_tier: u8) 
         levels = levels.max(3);
         lod = lod.max(3.0);
         2
-    } else if cfg!(target_os = "android") {
+    } else if cfg!(any(target_os = "android", target_os = "ios")) {
         // Quarter-res bloom start on mobile: 4x fewer pixels and 2 fewer passes
         // with virtually identical soft glow at high-DPI phone resolutions.
         levels = levels.max(2);
@@ -217,7 +217,7 @@ pub fn studio_blur_params(size: [u32; 2], blur_size: f32, post_fx_tier: u8) -> (
     let scale = post_fx_scale(size);
     let weight = (blur_size * 0.125 * (2.0 / 3.0)).clamp(0.0, 1.0);
     let sigma_base = (blur_size * 0.125).clamp(1.0, 7.0);
-    let max_r = if post_fx_tier < 2 || cfg!(target_os = "android") { 3.0 } else { 7.0 };
+    let max_r = if post_fx_tier < 2 || cfg!(any(target_os = "android", target_os = "ios")) { 3.0 } else { 7.0 };
     let sigma = sigma_base * scale;
     let target = sigma_base.min(max_r) * scale;
     let k_pairs = [1u32, 3, 5, 7]
@@ -234,7 +234,7 @@ pub fn studio_sun_rays_taps(size: [u32; 2]) -> (u32, u32) {
         .into_iter()
         .find(|&n| (n as f32) >= target)
         .unwrap_or(12);
-    if cfg!(target_os = "android") {
+    if cfg!(any(target_os = "android", target_os = "ios")) {
         radial_n = radial_n.min(6);
     }
     let ray_m = radial_n.max(6);
@@ -623,7 +623,7 @@ impl PostFx {
 
         let postfx_src = format!(
             "const POSTFX_MOBILE: bool = {};\n{}",
-            cfg!(target_os = "android"),
+            cfg!(any(target_os = "android", target_os = "ios")),
             include_str!("postfx.wgsl")
         );
         let src = crate::gpu_caps::shader_for(device, &postfx_src);
@@ -860,7 +860,7 @@ impl PostFx {
         }
         let combined = format!(
             "const POSTFX_MOBILE: bool = {};\n{}\n{}",
-            cfg!(target_os = "android"),
+            cfg!(any(target_os = "android", target_os = "ios")),
             include_str!("postfx.wgsl"),
             include_str!("postfx_depth.wgsl")
         );
@@ -1045,7 +1045,7 @@ impl PostFx {
             &self.black_view,
             &self.black_view,
         );
-        let full = if self.is_powervr || cfg!(target_os = "android") {
+        let full = if self.is_powervr || cfg!(any(target_os = "android", target_os = "ios")) {
             None
         } else {
             Some(self.build_full_targets(device, size, samples, hdr_view, depth_view))
@@ -1267,7 +1267,7 @@ impl PostFx {
         let bg_blur_h = bg1("postfx blur h", &blur_a);
         let bg_blur_v = bg1("postfx blur v", &blur_b);
 
-        let bloom_sources = [&self.black_view, if cfg!(target_os = "android") { &bloom_views[1] } else { &bloom_views[0] }, &bloom_views[2]];
+        let bloom_sources = [&self.black_view, if cfg!(any(target_os = "android", target_os = "ios")) { &bloom_views[1] } else { &bloom_views[0] }, &bloom_views[2]];
         let sr_sources = [&self.black_view, &sr_radial];
 
         let bg_fx_comp = std::array::from_fn(|b| {
@@ -1411,7 +1411,7 @@ impl PostFx {
         let bloom_on = allow_expensive_fx
             && !bypass
             && params.bloom_allowed
-            && (!cfg!(target_os = "android") || params.bloom_effect_enabled)
+            && (!cfg!(any(target_os = "android", target_os = "ios")) || params.bloom_effect_enabled)
             && params.bloom_intensity > 0.0001;
         let sr_on = allow_expensive_fx
             && !bypass
@@ -1434,7 +1434,7 @@ impl PostFx {
         if need_blur && self.blur_pipes.is_none() {
             self.ensure_blur_pipes(device);
         }
-        let light_blur = self.is_powervr || cfg!(target_os = "android");
+        let light_blur = self.is_powervr || cfg!(any(target_os = "android", target_os = "ios"));
         let need_full_targets = need_dof || bloom_on || sr_on || (need_blur && !light_blur);
         let need_blur_only = light_blur && need_blur && !need_dof && !bloom_on && !sr_on;
         if need_full_targets && self.targets.as_ref().is_some_and(|t| t.full.is_none()) {
@@ -1548,7 +1548,7 @@ impl PostFx {
         let clear = wgpu::LoadOp::Clear(wgpu::Color::BLACK);
         let load = wgpu::LoadOp::Load;
 
-        if (self.is_powervr || cfg!(target_os = "android")) && !need_dof && !bloom_on && !sr_on && !need_blur {
+        if (self.is_powervr || cfg!(any(target_os = "android", target_os = "ios"))) && !need_dof && !bloom_on && !sr_on && !need_blur {
             // Fast path: no optional PostFX active — run tone-mapping/CC directly without
             // touching optional DoF/Bloom/SunRays/Blur targets.
             let op = push_u(base_u);

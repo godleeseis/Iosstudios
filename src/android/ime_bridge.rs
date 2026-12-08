@@ -6,7 +6,9 @@ use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::Mutex;
 
 use egui::{Color32, Event, Key, Modifiers, MouseWheelUnit, PointerButton, Pos2, Shape, Stroke, TouchPhase};
+#[cfg(target_os = "android")]
 use jni::objects::JValue;
+#[cfg(target_os = "android")]
 use jni::{jni_sig, jni_str};
 
 enum ImeOp {
@@ -208,6 +210,7 @@ fn push_op(op: ImeOp) {
 ///
 /// # Safety
 /// Must be called by the JVM with valid `JNIEnv*` and `jstring`.
+#[cfg(target_os = "android")]
 pub unsafe fn jni_commit_text(env: *mut std::ffi::c_void, text: *mut std::ffi::c_void) {
     if env.is_null() || text.is_null() {
         return;
@@ -398,6 +401,18 @@ pub fn ime_visibility() -> Option<(bool, i32)> {
 /// Asks `RustudioActivity.setNativeImeOpen(open)` to attach or detach the soft
 /// keyboard directly to `ImeProxyView`'s `InputConnection`. Returns `true` if
 /// the call succeeded (false falls back to stock `AndroidApp::show_soft_input`).
+/// iOS: the hidden text view's first-responder state (src/ios/uikit.rs),
+/// which is what brings the keyboard up and takes it down.
+#[cfg(target_os = "ios")]
+pub fn set_ime_open(open: bool) -> bool {
+    super::uikit::set_keyboard(open)
+}
+
+/// iOS: nothing is composed outside egui (marked text isn't used).
+#[cfg(target_os = "ios")]
+pub fn reset_composing() {}
+
+#[cfg(target_os = "android")]
 pub fn set_ime_open(open: bool) -> bool {
     let res = super::jni::with_activity(|env, activity| {
         env.call_method(
@@ -419,6 +434,7 @@ pub fn set_ime_open(open: bool) -> bool {
 
 /// Resets `ImeProxyView.composingLen` and restarts input when focus switches
 /// between text fields while the soft keyboard stays open.
+#[cfg(target_os = "android")]
 pub fn reset_composing() {
     let _ = super::jni::with_activity(|env, activity| {
         env.call_method(

@@ -15,9 +15,9 @@ use super::model;
 
 pub const SIZE: u32 = 150;
 /// Textures kept in memory.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const MEM_CAP: usize = 120;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const MEM_CAP: usize = 600;
 /// Decoded images turned into textures per frame (keeps frames smooth).
 const UPLOADS_PER_FRAME: usize = 10;

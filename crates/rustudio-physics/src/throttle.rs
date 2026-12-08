@@ -80,7 +80,7 @@ impl Throttle {
     /// 0.4 of the frames step the environment, else 4, one 60 Hz frame's worth). Studio's
     /// rule reads the throttle factor; Always and Disabled have none here, so they keep 12.
     pub fn max_world_steps(&self) -> usize {
-        self.max_world_steps_for_target(cfg!(target_os = "android"))
+        self.max_world_steps_for_target(cfg!(any(target_os = "android", target_os = "ios")))
     }
 
     /// Per-frame 240 Hz world-step cap for desktop vs. Android.

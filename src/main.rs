@@ -15,6 +15,16 @@
 #[global_allocator]
 static ALLOC: rustudio_core::profiler::alloc::CountingAlloc = rustudio_core::profiler::alloc::CountingAlloc;
 
+/// iOS: winit's event loop runs inside `UIApplicationMain`, which never
+/// returns; src/ios/mod.rs sets the app up and starts it.
+#[cfg(target_os = "ios")]
+fn main() {
+    rustudio_core::profiler::alloc::CountingAlloc::mark_installed();
+    rustudio_core::profiler::set_build(option_env!("RUSTUDIO_GIT_SHA").unwrap_or(""));
+    rustudio::ios::run();
+}
+
+#[cfg(not(target_os = "ios"))]
 fn main() -> eframe::Result<()> {
     rustudio_core::profiler::alloc::CountingAlloc::mark_installed();
     rustudio_core::profiler::set_build(option_env!("RUSTUDIO_GIT_SHA").unwrap_or(""));

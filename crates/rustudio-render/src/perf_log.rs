@@ -32,9 +32,9 @@ pub fn build() -> String {
 /// logcat on Android (the `log` crate is an Android dependency), stderr
 /// elsewhere.
 fn say(line: String) {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     log::info!("{line}");
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     eprintln!("{line}");
 }
 
@@ -82,7 +82,7 @@ pub fn periods() -> u32 {
 /// Whether the log is wanted: always on a phone, by request elsewhere.
 pub fn on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| cfg!(target_os = "android") || std::env::var_os("RUSTUDIO_PERF_LOG").is_some())
+    *ON.get_or_init(|| cfg!(any(target_os = "android", target_os = "ios")) || std::env::var_os("RUSTUDIO_PERF_LOG").is_some())
 }
 
 impl PerfLog {

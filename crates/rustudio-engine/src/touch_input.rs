@@ -463,13 +463,13 @@ impl Touch {
                             | Event::PointerButton { .. }
                             | Event::MouseWheel { .. }
                             | Event::MouseMoved(_) => {
-                                if cfg!(target_os = "android") && !recent_touch && has_hardware_mouse() {
+                                if cfg!(any(target_os = "android", target_os = "ios")) && !recent_touch && has_hardware_mouse() {
                                     set_kbm_active(true);
                                 }
                             }
                             Event::Key { physical_key: Some(k), .. }
                                 if *k != Key::Escape
-                                    && cfg!(target_os = "android")
+                                    && cfg!(any(target_os = "android", target_os = "ios"))
                                     && !recent_touch
                                     && has_hardware_keyboard() =>
                             {
@@ -1282,7 +1282,7 @@ pub fn game_touch() -> bool {
     }
     match env_touch_override() {
         Some(v) => v,
-        None => cfg!(target_os = "android") && !kbm_active(),
+        None => cfg!(any(target_os = "android", target_os = "ios")) && !kbm_active(),
     }
 }
 

@@ -4437,7 +4437,7 @@ impl Renderer {
     fn one_submit_wanted(&self, bisect: usize) -> bool {
         static WANT: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
         let want = *WANT.get_or_init(|| std::env::var_os("RUSTUDIO_ONE_SUBMIT").map(|v| v != "0"));
-        let default = want.unwrap_or(cfg!(target_os = "android"));
+        let default = want.unwrap_or(cfg!(any(target_os = "android", target_os = "ios")));
         if bisect == 9 {
             !default
         } else {

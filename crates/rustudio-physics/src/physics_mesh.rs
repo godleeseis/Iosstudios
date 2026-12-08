@@ -476,9 +476,9 @@ pub fn ray(p: &Pieces, xf: &rustudio_core::math::Xform, scale: Vec3, o: Vec3, di
 /// triangles (a union's thin skins are stored that way: a test place's graveyard island
 /// ground has some). With `touch_only`, one hull around every piece (a
 /// moving CanCollide=false part only reports touches). Cached.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const MAX_SHAPES_CACHE: usize = 256;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const MAX_SHAPES_CACHE: usize = 1024;
 
 type ColliderShapeKey = (u32, [u32; 3], bool, bool);

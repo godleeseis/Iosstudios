@@ -153,7 +153,7 @@ pub fn cascades(cam: Vec3, forward: Vec3, tan_half: [f32; 2], sun: Vec3, softnes
         let radius = to_far.max(to_near);
         let centre = if i == 0 {
             let c = cam + forward * (radius - blur);
-            if cfg!(target_os = "android") {
+            if cfg!(any(target_os = "android", target_os = "ios")) {
                 // Snap cascade 0 to a fine light-space grid on mobile so tiny camera /
                 // idle character sway doesn't bust the shadow cache every frame.
                 let step = (2.0 / 32.0 * radius) as f64;
@@ -179,7 +179,7 @@ pub fn cascades(cam: Vec3, forward: Vec3, tan_half: [f32; 2], sun: Vec3, softnes
         let tile = mech::SUN_CASCADE_TILES[i];
         // The blur's reach in texels, the blur width through
         // the cascade's projection (1 / radius) times its tile, rounded.
-        let max_level = if cfg!(target_os = "android") { 2 } else { EVSM_H_WEIGHTS.len() as u32 };
+        let max_level = if cfg!(any(target_os = "android", target_os = "ios")) { 2 } else { EVSM_H_WEIGHTS.len() as u32 };
         let level = ((tile as f32 * blur / radius + 0.5) as u32).clamp(1, max_level);
         Cascade { centre, radius, test_radius: radius - blur, level, tile, origin: origins[i], right, up, travel }
     })
@@ -464,8 +464,8 @@ impl SunShadows {
                     "const EVSM_POS_EXP: f32 = {:?};\nconst EVSM_NEG_EXP: f32 = {:?};\nconst EVSM_H_MAX_I: i32 = {};\nconst EVSM_V_MAX_I: i32 = {};\n{BLUR_WGSL}",
                     mech::EVSM_POS_EXP,
                     mech::EVSM_NEG_EXP,
-                    if cfg!(target_os = "android") { 3 } else { 9 },
-                    if cfg!(target_os = "android") { 2 } else { 5 },
+                    if cfg!(any(target_os = "android", target_os = "ios")) { 3 } else { 9 },
+                    if cfg!(any(target_os = "android", target_os = "ios")) { 2 } else { 5 },
                 ))
                 .into(),
             ),
@@ -518,17 +518,17 @@ impl SunShadows {
         } else {
             self.dyn_idle_frames = self.dyn_idle_frames.saturating_add(1);
         }
-        let allow_settle = if cfg!(target_os = "android") {
+        let allow_settle = if cfg!(any(target_os = "android", target_os = "ios")) {
             self.dyn_idle_frames >= 4
         } else {
             !dyn_active
         };
         let cold_start = self.drawn.iter().any(Option::is_none);
-        let mut android_budget: u8 = if cfg!(target_os = "android") && !cold_start { 1 } else { CASCADES as u8 };
+        let mut android_budget: u8 = if cfg!(any(target_os = "android", target_os = "ios")) && !cold_start { 1 } else { CASCADES as u8 };
         std::array::from_fn(|i| {
             let now = Drawn { cascade: cascades[i], scene };
             let stale_dyn = self.drawn_dyn[i] != dyn_gen;
-            let turn = moving && stale_dyn && if cfg!(target_os = "android") {
+            let turn = moving && stale_dyn && if cfg!(any(target_os = "android", target_os = "ios")) {
                 [f % 2 == 0, f % 4 == 1, f % 8 == 3, f % 16 == 7][i]
             } else {
                 [true, f % 2 == 0, f % 4 == 1, f % 8 == 3][i]

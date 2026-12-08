@@ -2884,7 +2884,7 @@ pub fn chunk_triangles_many(v: &Voxels, keys: &[[i32; 3]], cube: &(dyn Fn(u8) ->
     if active.is_empty() {
         return out;
     }
-    let max_threads = if cfg!(target_os = "android") {
+    let max_threads = if cfg!(any(target_os = "android", target_os = "ios")) {
         std::thread::available_parallelism()
             .map_or(1, |n| n.get().saturating_sub(2))
             .clamp(1, 3)

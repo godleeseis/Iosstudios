@@ -33,7 +33,7 @@ static WANTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::ne
 /// is interested: the sensors start (a game that never asks costs no
 /// power).
 pub fn available() -> (bool, bool) {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let a = crate::android::sensors::available();
         if a.accelerometer || a.gyroscope {
@@ -48,7 +48,7 @@ pub fn available() -> (bool, bool) {
 /// The latest reading (the sensors on from the first call); None where
 /// there are none, or while no script has asked about them.
 pub fn latest() -> Option<Sample> {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         if !WANTED.load(std::sync::atomic::Ordering::Relaxed) {
             return None;

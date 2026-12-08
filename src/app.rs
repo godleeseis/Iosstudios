@@ -147,7 +147,7 @@ impl Harness {
     /// A plain interactive run: no screenshots, tests or timed actions (the
     /// Android app, which has no command line; `run` fills the fields from
     /// its options).
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
     pub fn interactive() -> Self {
         Harness {
             run: RunHarness {
@@ -344,7 +344,7 @@ pub struct Editor {
     pub last_selection: Vec<Ref>,
     /// The first frame picks the UI zoom from the screen (Android, a fresh
     /// layout: android::touch::auto_zoom).
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
     pub auto_zoom: bool,
     /// CPU time of the last frame's update + draw submission (ms).
     pub last_work_ms: f32,
@@ -476,45 +476,45 @@ pub struct RustudioApp {
     /// Touch-friendly in-viewport draggable/resizable/collapsible floating windows.
     pub mobile_windows: crate::mobile_windows::MobileWindowManager,
     /// Roblox Studio-style pre-launch bootstrapper (update + first-launch asset setup).
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     bootstrapper: crate::android::bootstrapper::Bootstrapper,
     /// Room for the soft keyboard (src/android/keyboard.rs).
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     keyboard: crate::android::keyboard::Keyboard,
     /// The text fields' long-press menu (src/android/text_menu.rs).
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     text_menu: crate::android::text_menu::TextMenu,
     /// Cut / Copy / Paste / Select all above the soft keyboard
     /// (src/android/text_bar.rs).
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     text_bar: crate::android::text_bar::TextBar,
     /// Cached Android window insets (`[left, top, right, bottom]` in logical
     /// egui points), last poll timestamp, and last viewport size.
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     android_insets: ([f32; 4], Option<Instant>, egui::Vec2),
     /// Last applied Android display cutout mode ("safe_pad" | "avoid" | "fullscreen_ignore").
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     last_cutout_mode: &'static str,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     ribbon_focused_id: Option<egui::Id>,
     discord_rpc: crate::discord_rpc::DiscordRpc,
     discord_prompt_open: bool,
     prev_discord_rpc_enabled: bool,
     discord_ui_dirty: bool,
     last_discord_ui_sync: Option<Instant>,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     last_memory_doing: (u64, bool, String),
     /// Last applied theme generation from `theme::generation()` for live switching.
     last_theme_gen: u64,
     /// The display's refresh rate in Hz (0 unknown): the frame budget the
     /// CPU governor is told (src/android/perf_hint.rs).
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
     refresh_hz: f32,
     /// eframe's CPU time of the frame before (`eframe::Frame::info`, the
     /// wait for the display left out), kept by `ui` for `frame`: the
     /// governor's hint. None offscreen (src/offscreen.rs) and before the
     /// first frame.
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
     cpu_usage: Option<f32>,
 }
 
@@ -711,13 +711,13 @@ impl RustudioApp {
         ));
         for line in rustudio_core::crash::unseen_reports() {
             // (and in logcat, where a device run is read)
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             log::error!("{line}");
             ed.error(line);
         }
         // A place the activity was started for but left alone (the last
         // start ended while opening it: android/storage.rs).
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         for line in crate::android::storage::take_notices() {
             ed.error(line);
         }
@@ -801,7 +801,7 @@ impl RustudioApp {
         let mut layout = None;
         let mut panels = crate::panels::Panels::default();
         let mut mobile_windows = crate::mobile_windows::MobileWindowManager::new().with_touch_mode(
-            cfg!(target_os = "android") || rustudio_core::rustudio_settings::mobile_floating_windows(),
+            cfg!(any(target_os = "android", target_os = "ios")) || rustudio_core::rustudio_settings::mobile_floating_windows(),
         );
         if !ed.harness.run.no_ui && crate::layout_store::enabled(&ed.harness) {
             let saved = crate::layout_store::load();
@@ -814,7 +814,7 @@ impl RustudioApp {
                 if !l.floating_windows.is_empty() {
                     mobile_windows = crate::mobile_windows::MobileWindowManager::from_saved(&l.floating_windows);
                     mobile_windows.set_touch_mode(
-                        cfg!(target_os = "android") || rustudio_core::rustudio_settings::mobile_floating_windows(),
+                        cfg!(any(target_os = "android", target_os = "ios")) || rustudio_core::rustudio_settings::mobile_floating_windows(),
                     );
                 }
             }
@@ -835,7 +835,7 @@ impl RustudioApp {
         // process: src/android/mod.rs install_gpu_error_handler. Set after
         // Game::new, so it replaces gpu_health::watch's handlers — the
         // Output warning and the lost-device panic a desktop gets.)
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if let Some(rs) = ed.game.render_state.as_ref() {
             crate::android::install_gpu_error_handler(&rs.device);
         }
@@ -885,19 +885,19 @@ impl RustudioApp {
             layout,
             panels,
             mobile_windows,
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             bootstrapper: crate::android::bootstrapper::Bootstrapper::new(),
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             keyboard: Default::default(),
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             text_menu: Default::default(),
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             text_bar: Default::default(),
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             android_insets: ([0.0; 4], None, egui::Vec2::ZERO),
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             last_cutout_mode: "",
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             ribbon_focused_id: None,
             discord_rpc: crate::discord_rpc::DiscordRpc::default(),
             discord_prompt_open: !rustudio_core::rustudio_settings::discord_prompt_seen()
@@ -911,7 +911,7 @@ impl RustudioApp {
             prev_discord_rpc_enabled: rustudio_core::rustudio_settings::discord_rpc_enabled(),
             discord_ui_dirty: true,
             last_discord_ui_sync: None,
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             last_memory_doing: (0, false, String::new()),
             last_theme_gen: theme::generation(),
             refresh_hz: display_refresh_hz(),
@@ -920,7 +920,7 @@ impl RustudioApp {
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 impl RustudioApp {
     /// Polls Android window insets (system bars + display cutout) via JNI,
     /// converting physical pixels to logical egui points and publishing them
@@ -949,7 +949,7 @@ impl RustudioApp {
 /// The display's refresh rate (Android asks the Display; 0 elsewhere:
 /// unknown, taken as 60 where a budget is needed).
 fn display_refresh_hz() -> f32 {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         match crate::android::jni::display_refresh_rate() {
             Ok(hz) if hz > 1.0 => {
@@ -963,7 +963,7 @@ fn display_refresh_hz() -> f32 {
             }
         }
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         0.0
     }
@@ -1089,7 +1089,7 @@ impl Editor {
     /// A Roblox TextBox has the keyboard: the game's in Play, or a plugin
     /// GUI's (a widget's, CoreGui's). The soft keyboard comes up for it
     /// (src/android/keyboard.rs).
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn textbox_focused(&self) -> bool {
         (self.game.play.is_some()
             && (self.game.gui.focus.is_some() || rustudio_engine::gui::share().focus.is_some()))
@@ -1163,7 +1163,7 @@ impl Editor {
 
     pub fn open_path(&mut self, path: PathBuf) {
         // (the start counts as settled 20 s after this: android/storage.rs)
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         crate::android::storage::opening(&path);
         // File > Recent remembers what a person opens (not test runs).
         let harness = self.harness.run.screenshot.is_some()
@@ -3038,7 +3038,7 @@ impl Editor {
     pub fn open_configs_action(&mut self) {
         let dir = rustudio_core::paths::config().join("rustudio");
         let _ = std::fs::create_dir_all(&dir);
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             if std::env::var_os("RUSTUDIO_NO_OPEN").is_some() {
                 self.configs_window_open = true;
@@ -3055,7 +3055,7 @@ impl Editor {
                 self.configs_window_open = true;
             }
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             self.configs_window_open = true;
         }
@@ -3311,7 +3311,7 @@ impl Editor {
                             rs::set_choice(
                                 "present",
                                 if vsync { "fifo" } else { "novsync" },
-                                if cfg!(target_os = "android") { "novsync" } else { "mailbox" },
+                                if cfg!(any(target_os = "android", target_os = "ios")) { "novsync" } else { "mailbox" },
                             );
                             eframe::egui_wgpu::winit::set_runtime_present_mode(crate::offscreen::present_mode(false));
                             self.beta_features_changed = true;
@@ -4157,14 +4157,14 @@ impl Editor {
             PendingAction::Quit => {
                 crate::studio_settings::flush();
                 rustudio_core::rustudio_settings::flush();
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 {
                     crate::crash::begin_shutdown();
                     rustudio_core::crash::begin_shutdown();
                     crate::android::jni::exit_app();
                     return;
                 }
-                #[cfg(not(target_os = "android"))]
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 std::process::exit(0)
             }
             PendingAction::Restart => self.restart(),
@@ -4177,12 +4177,12 @@ impl Editor {
     fn restart(&mut self) {
         crate::studio_settings::flush();
         rustudio_core::rustudio_settings::flush();
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             crate::android::jni::restart_app();
             return;
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let mut args: Vec<String> = Vec::new();
             if let Some((universe, place)) = self.live_team_create_ids() {
@@ -4252,7 +4252,7 @@ impl Editor {
                     rustudio_core::rustudio_settings::set_choice(
                         "present",
                         if vsync { "fifo" } else { "novsync" },
-                        if cfg!(target_os = "android") { "novsync" } else { "mailbox" },
+                        if cfg!(any(target_os = "android", target_os = "ios")) { "novsync" } else { "mailbox" },
                     );
                     eframe::egui_wgpu::winit::set_runtime_present_mode(crate::offscreen::present_mode(false));
                     self.info(if vsync {
@@ -5340,7 +5340,7 @@ impl RustudioApp {
             }
         });
         let use_mobile_float =
-            cfg!(target_os = "android") || rustudio_core::rustudio_settings::mobile_floating_windows();
+            cfg!(any(target_os = "android", target_os = "ios")) || rustudio_core::rustudio_settings::mobile_floating_windows();
         // (Tabs dragged out of the main dock stay floating inside it.)
         for mv in std::mem::take(&mut self.ed.ui.dock_moves) {
             match &mv {
@@ -5436,7 +5436,7 @@ impl eframe::App for RustudioApp {
     /// surface): on Android the loop can end without `on_exit` (a destroyed
     /// activity leaves the process, src/android/lifecycle.rs), so the layout
     /// goes to disk here too.
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn save(&mut self, _storage: &mut dyn eframe::Storage) {
         if let Some(s) = self.layout.as_mut() {
             s.save(&self.dock, &self.panels, &self.mobile_windows, &self.ed);
@@ -5463,7 +5463,7 @@ impl eframe::App for RustudioApp {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         // Fingers: scroll / tap / hold / look, before egui sees them; a
         // paste brings the system clipboard's text.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             // The Start Page is plain egui (lists that scroll by drag,
             // cards that are taps, long presses for menus): the finger
@@ -5539,7 +5539,7 @@ impl eframe::App for RustudioApp {
     }
 
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if crate::android::lifecycle::is_backgrounded() {
             return;
         }
@@ -5555,7 +5555,7 @@ impl eframe::App for RustudioApp {
         // src/android/mod.rs gpu_watch — must run BEFORE gpu_health::check()
         // so Vulkan device loss triggers Android's clean save & recovery
         // instead of panicking with a desktop message.)
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if crate::android::gpu_watch(&mut self.ed) {
             return;
         }
@@ -5570,7 +5570,7 @@ impl eframe::App for RustudioApp {
         // `RustStdoutStderr` has the renderer's and the first frame's share
         // of its start, render.rs `ensure_pipelines` the viewport's)
         let first = self.last_ui_frame.is_none()
-            && (cfg!(target_os = "android") || std::env::var_os("RUSTUDIO_STARTUP_TRACE").is_some());
+            && (cfg!(any(target_os = "android", target_os = "ios")) || std::env::var_os("RUSTUDIO_STARTUP_TRACE").is_some());
         let t0 = Instant::now();
         self.last_ui_frame = Some(t0);
         if self.egui_ctx.is_none() {
@@ -5711,11 +5711,11 @@ impl RustudioApp {
     pub fn frame(&mut self, ui: &mut egui::Ui) {
         // A display frame ends here and the next begins (the profiler gathers
         // every thread's records at this boundary).
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let native_frames = crate::native_loop::NATIVE_FRAMES.load(std::sync::atomic::Ordering::Relaxed);
         // (the Android activity runs eframe's own loop, src/android/mod.rs:
         // no native_loop to mark the frames, so they are marked here)
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let native_frames = false;
         if !native_frames {
             rustudio_core::profiler::frame(rustudio_core::profiler::FrameKind::Render);
@@ -5842,11 +5842,11 @@ impl RustudioApp {
             if let Some(interval) = self.discord_rpc.next_repaint_interval(rpc_enabled) {
                 ctx.request_repaint_after(interval);
             }
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             let ready_for_discord_prompt = !self.bootstrapper.is_active()
                 && self.ed.game.frame_no >= 12
                 && !self.ed.place_loading();
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             let ready_for_discord_prompt =
                 self.ed.game.frame_no >= 12 && !self.ed.place_loading();
             if self.discord_prompt_open && ready_for_discord_prompt && !self.ed.harness.run.no_ui {
@@ -5926,7 +5926,7 @@ impl RustudioApp {
         // place), and the view slides up to show the box
         // (Editor::keyboard_pan). Which of the two: android/keyboard.rs
         // `over`, decided in raw_input_hook with the safe-area inset.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             if let Some(level) = crate::android::lifecycle::take_trim_level() {
                 // ComponentCallbacks2: RUNNING_CRITICAL = 15 (foreground), MODERATE = 60, COMPLETE = 80 (background).
@@ -6041,7 +6041,7 @@ impl RustudioApp {
         // Files handed over by a file manager while the editor runs (a
         // second activity's VIEW intent: src/android/intent.rs), and the
         // opening marker of src/android/storage.rs once the start settled.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             for p in crate::android::storage::take_opened() {
                 if Editor::is_model_file(&p) {
@@ -6057,7 +6057,7 @@ impl RustudioApp {
         // whatever the event loop says: a redraw request that arrives while
         // the first frame is still being set up has been seen to go
         // missing, leaving the window black until the next resume.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let focus_kick = ctx.data(|d| d.get_temp::<Instant>(egui::Id::new("android_focus_kick_until")))
                 .is_some_and(|until| Instant::now() < until);
@@ -6073,9 +6073,9 @@ impl RustudioApp {
         ed.poll_file_dialogs();
         ed.poll_local_load();
         self.crash_dialog.show(&ctx);
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let bootstrapper_active = self.bootstrapper.is_active();
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let bootstrapper_active = false;
         if !bootstrapper_active {
             if let crate::update::Action::Restart = self.updater.show(&ctx) {
@@ -6101,7 +6101,7 @@ impl RustudioApp {
         // (Performance > Editor frame limit is native_loop.rs's pacing,
         // which the activity's eframe loop hasn't: vsync sets the rate on
         // a phone.)
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if let Some(cpu) = self.cpu_usage {
             let hz = if self.refresh_hz > 1.0 { self.refresh_hz } else { 60.0 };
             crate::android::perf_hint::frame(
@@ -6338,7 +6338,7 @@ impl RustudioApp {
             ctx.set_zoom_factor(ed.ui.zoom);
             ctx.request_repaint();
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if self.bootstrapper.is_active() {
             self.bootstrapper.show(&ctx, ui, &mut self.updater);
             self.watchdog.complete();
@@ -6365,7 +6365,7 @@ impl RustudioApp {
             if ed.game.account.busy() || ed.game.assets.busy() {
                 ctx.request_repaint_after(std::time::Duration::from_millis(100));
             }
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             {
                 crate::android::clipboard::after_frame(&ctx);
                 self.text_menu.end_frame(&ctx);
@@ -6388,7 +6388,7 @@ impl RustudioApp {
             || matches!(self.dock.find_active_focused(), Some((_, Tab::Script(_))));
         self.ed.sync_orientation(script_active);
         if self.ed.is_script_maximized() {
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             let top_notch: i8 = {
                 let screen = ctx.viewport_rect();
                 let mode = rustudio_core::rustudio_settings::display_cutout_mode();
@@ -6407,7 +6407,7 @@ impl RustudioApp {
                     0
                 }
             };
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             let top_notch: i8 = 0;
             egui::CentralPanel::default()
                 .frame(
@@ -6422,7 +6422,7 @@ impl RustudioApp {
             self.ed.mcp_tick(&ctx);
             self.ed.game.touch.zones.viewport = egui::Rect::NOTHING;
             self.ed.game.touch.zones.frame = self.ed.game.frame_no;
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             {
                 crate::android::clipboard::after_frame(&ctx);
                 self.text_menu.end_frame(&ctx);
@@ -6441,7 +6441,7 @@ impl RustudioApp {
             self.plugin_mode_frame(ui, &ctx, frame_start, dt);
             return;
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let hide_ribbon_for_kb = {
             let focused_in_ribbon = ctx
                 .memory(|m| m.focused())
@@ -6449,7 +6449,7 @@ impl RustudioApp {
             let screen = ctx.viewport_rect();
             screen.width() > screen.height() && self.keyboard.is_docked(&ctx) && !focused_in_ribbon
         };
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let hide_ribbon_for_kb = false;
         let ed = &mut self.ed;
 
@@ -6505,7 +6505,7 @@ impl RustudioApp {
                     });
                 let tr = toolbar_resp.response.rect;
                 ui.painter().hline(tr.x_range(), tr.max.y, egui::Stroke::new(1.0, theme::current().divider));
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 {
                     let tb_rect = toolbar_resp.response.rect;
                     let pointer_in_ribbon = ctx.input(|i| {
@@ -6523,7 +6523,7 @@ impl RustudioApp {
                         }
                     });
                 }
-                #[cfg(not(target_os = "android"))]
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 let _ = toolbar_resp;
             } else {
                 // Keep ribbon color popup interactive even while the ribbon is collapsed.
@@ -6863,7 +6863,7 @@ impl RustudioApp {
         self.panel_windows(&ctx, &windows, dock_rect);
         // Render touch-friendly in-viewport floating windows (draggable, resizable, click-to-collapse).
         self.mobile_windows.set_touch_mode(
-            cfg!(target_os = "android") || rustudio_core::rustudio_settings::mobile_floating_windows(),
+            cfg!(any(target_os = "android", target_os = "ios")) || rustudio_core::rustudio_settings::mobile_floating_windows(),
         );
         // Process docked minimize / restore requests.
         let min_reqs = std::mem::take(&mut self.ed.ui.minimize_requests);
@@ -7050,7 +7050,7 @@ impl RustudioApp {
                     if self.panels.restore_window(&self.dock, tab) {
                         // Restored the hidden panel in its original OS window.
                     } else if matches!(tab, Tab::Plugin(_))
-                        && (cfg!(target_os = "android") || rustudio_core::rustudio_settings::mobile_floating_windows())
+                        && (cfg!(any(target_os = "android", target_os = "ios")) || rustudio_core::rustudio_settings::mobile_floating_windows())
                     {
                         // On Android/mobile, open ALL plugin DockWidgets directly in the draggable/resizable
                         // MobileWindowManager right inside Normal Editor Mode so plugins work immediately
@@ -7173,11 +7173,11 @@ impl RustudioApp {
         ed.cloud_windows(&ctx);
         ed.asset_picker_ui(&ctx);
         ed.autosave_recovery_modal(&ctx);
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if !self.bootstrapper.continued_offline() {
             ed.studio_content_offline_modal(&ctx);
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         ed.studio_content_offline_modal(&ctx);
         ed.play_starting_modal(&ctx);
         ed.import_3d_settings_modal(&ctx);
@@ -7199,9 +7199,9 @@ impl RustudioApp {
         let end_modal_open = self.is_modal_open(&ctx);
         ctx.data_mut(|d| d.insert_temp(egui::Id::new("rustudio_modal_open"), end_modal_open));
         rustudio_engine::touch_input::set_modal_open(end_modal_open);
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let (vm_kb_open, vm_safe_rect) = (self.keyboard.height(&ctx) > 0.0, ctx.content_rect());
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let (vm_kb_open, vm_safe_rect) = (false, ctx.content_rect());
         self.ed.virtual_mouse.show(&ctx, vm_safe_rect, vm_kb_open, &mut self.ed.game.touch.zones);
         self.watchdog.stage("dock UI", "harness and screenshot readback");
@@ -7209,7 +7209,7 @@ impl RustudioApp {
         // The soft keyboard follows what there is to type into; egui-winit
         // gets no IME output (src/android/keyboard.rs). Over the keyboard,
         // the text bar (src/android/text_bar.rs).
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let textbox = self.ed.textbox_focused();
             let want = crate::android::keyboard::wanted(&ctx, textbox);
@@ -7226,7 +7226,7 @@ impl RustudioApp {
             self.keyboard.end_frame(&ctx, textbox, keep_kb);
         }
         // The memory, as it grows (src/android/memory.rs).
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let doc_id = self.ed.game.doc.id;
             let playing = self.ed.game.play.is_some();
@@ -7252,17 +7252,17 @@ static STUDIO_CONTENT_OFFLINE_DISMISSED: std::sync::atomic::AtomicBool =
 
 impl RustudioApp {
     fn discord_prompt_visible(&self) -> bool {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let ready = !self.bootstrapper.is_active()
             && self.ed.game.frame_no >= 12
             && !self.ed.place_loading();
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let ready = self.ed.game.frame_no >= 12 && !self.ed.place_loading();
         self.discord_prompt_open && ready && !self.ed.harness.run.no_ui
     }
 
     fn studio_content_offline_visible(&self) -> bool {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if self.bootstrapper.continued_offline() {
             return false;
         }
@@ -7320,7 +7320,7 @@ impl RustudioApp {
         if ed.harness.run.bench_frame(&mut ed.game, &ctx, work_ms, dt) {
             ed.finish_run(&ctx, "bench");
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if crate::android::lifecycle::is_backgrounded() {
             self.watchdog.hidden();
             self.watchdog.complete();
@@ -7352,14 +7352,14 @@ impl RustudioApp {
             || ed.plugin_ui.has_queued_input()
             || ed.plugin_bar.icons.busy();
         if high_priority_repaint {
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             if let Some(cap) = fps_cap.filter(|&c| c > 0.0 && !has_input && ed.drag.is_none()) {
                 let period = std::time::Duration::from_secs_f32((1.0 / cap).clamp(0.001, 0.2));
                 ctx.request_repaint_after(period);
             } else {
                 ctx.request_repaint();
             }
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             {
                 let _ = fps_cap;
                 ctx.request_repaint();
@@ -7369,7 +7369,7 @@ impl RustudioApp {
         }
         // Text copied this frame goes to the system clipboard too; a long
         // press on a text field has its Cut / Copy / Paste menu.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             crate::android::clipboard::after_frame(&ctx);
             self.text_menu.end_frame(&ctx);
@@ -7445,9 +7445,9 @@ impl RustudioApp {
         ed.account_window(ctx);
         ed.cloud_windows(ctx);
         ed.mcp_windows(ctx);
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let vm_kb_open = self.keyboard.height(ctx) > 0.0;
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let vm_kb_open = false;
         self.ed.virtual_mouse.show(ctx, ctx.content_rect(), vm_kb_open, &mut self.ed.game.touch.zones);
         if let Some(vm_r) = self.ed.virtual_mouse.active_rect() {
@@ -7456,7 +7456,7 @@ impl RustudioApp {
         self.watchdog.stage("3D view", "harness and screenshot readback");
         self.finish_frame(ctx, frame_start, dt);
         // The soft keyboard over a game's TextBox (the chat), as in `frame`.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let textbox = self.ed.textbox_focused();
             let want = crate::android::keyboard::wanted(ctx, textbox);
@@ -7636,7 +7636,7 @@ impl RustudioApp {
         }
 
         self.mobile_windows.set_touch_mode(
-            cfg!(target_os = "android") || rustudio_core::rustudio_settings::mobile_floating_windows(),
+            cfg!(any(target_os = "android", target_os = "ios")) || rustudio_core::rustudio_settings::mobile_floating_windows(),
         );
         let mobile_actions = self.mobile_windows.show_filtered(
             ctx,
@@ -7770,9 +7770,9 @@ impl RustudioApp {
             ctx.request_repaint();
         }
 
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let (vm_kb_open, vm_safe_rect) = (self.keyboard.height(ctx) > 0.0, ctx.content_rect());
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let (vm_kb_open, vm_safe_rect) = (false, ctx.content_rect());
         self.ed.virtual_mouse.show(ctx, vm_safe_rect, vm_kb_open, &mut self.ed.game.touch.zones);
         if let Some(vm_r) = self.ed.virtual_mouse.active_rect() {
@@ -7785,7 +7785,7 @@ impl RustudioApp {
         self.watchdog.stage("3D view", "harness and screenshot readback");
         self.finish_frame(ctx, frame_start, dt);
 
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let textbox = self.ed.textbox_focused();
             let want = crate::android::keyboard::wanted(ctx, textbox);
@@ -8297,7 +8297,7 @@ pub(crate) fn coalesce_touch_moves(events: &mut Vec<egui::Event>) {
     *events = out;
 }
 
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
 pub(crate) fn coalesce_pointer_moves(events: &mut Vec<egui::Event>) {
     if events.len() <= 1 {
         return;

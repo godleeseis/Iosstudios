@@ -164,7 +164,7 @@ impl Game {
             let r = Renderer::with_caps(&rs.device, &rs.queue, &caps);
             // (a phone shows black until the first frame: logcat
             // `RustStdoutStderr` tells how long the renderer took of it)
-            if cfg!(target_os = "android") || std::env::var_os("RUSTUDIO_STARTUP_TRACE").is_some() {
+            if cfg!(any(target_os = "android", target_os = "ios")) || std::env::var_os("RUSTUDIO_STARTUP_TRACE").is_some() {
                 eprintln!("[startup] renderer built in {} ms", t0.elapsed().as_millis());
             }
             r
@@ -276,7 +276,7 @@ impl Game {
         let text = text.into();
         // Android: every Output line to logcat (`RustStdoutStderr`); the
         // panel is small on a phone and a report needs the Info lines too.
-        if level != Level::Info || cfg!(target_os = "android") {
+        if level != Level::Info || cfg!(any(target_os = "android", target_os = "ios")) {
             eprintln!("[{level:?}] {text}");
         }
         tee_log(&text);
@@ -299,14 +299,14 @@ impl Game {
         // Studio Settings > Output > Maximum Output Lines (5000: past it the
         // oldest fifth goes). On Android, clamp max lines to 10_000 and cap
         // total retained bytes at 4 MiB to avoid OOM from noisy scripts.
-        let upper = if cfg!(target_os = "android") { 10_000.0 } else { 1e7 };
+        let upper = if cfg!(any(target_os = "android", target_os = "ios")) { 10_000.0 } else { 1e7 };
         let max = max_output_lines().clamp(10.0, upper) as usize;
         if self.log.len() > max {
             let n = self.log.len() - max - 1 + max / 5;
             self.log.drain(0..n);
             self.log_drained += n;
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             const MAX_BYTES: usize = 4 * 1024 * 1024;
             let mut total: usize = self.log.iter().map(|l| l.at.len() + l.text.len()).sum();

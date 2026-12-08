@@ -1125,7 +1125,7 @@ pub fn weak_gpu() -> bool {
 
 /// A Performance row's default when nothing is saved or set.
 fn choice_default(key: &str) -> Option<&'static str> {
-    choice_default_for(key, weak_gpu(), cfg!(target_os = "android"))
+    choice_default_for(key, weak_gpu(), cfg!(any(target_os = "android", target_os = "ios")))
 }
 
 /// `choice_default` by its inputs: full quality control stays in the user's
@@ -1750,7 +1750,7 @@ pub fn bool_default(key: &str) -> bool {
         | "virtual_mouse_natural_scroll"
         | "discord_rpc"
         | "discord_prompt_seen" => false,
-        "mobile_floating_windows" | "editor_joystick" => cfg!(target_os = "android"),
+        "mobile_floating_windows" | "editor_joystick" => cfg!(any(target_os = "android", target_os = "ios")),
         _ => true,
     }
 }
@@ -1923,8 +1923,8 @@ mod tests {
     fn new_settings_helpers_and_persistence() {
         // Bool defaults
         assert!(!bool_default("perf_overlay"));
-        assert_eq!(bool_default("mobile_floating_windows"), cfg!(target_os = "android"));
-        assert_eq!(bool_default("editor_joystick"), cfg!(target_os = "android"));
+        assert_eq!(bool_default("mobile_floating_windows"), cfg!(any(target_os = "android", target_os = "ios")));
+        assert_eq!(bool_default("editor_joystick"), cfg!(any(target_os = "android", target_os = "ios")));
 
         // resolve_bool_opt precedence
         assert!(!resolve_bool_opt(None, None, false));

@@ -832,7 +832,7 @@ impl Editor {
         }
         let mut scroll_area = egui::ScrollArea::vertical()
             .auto_shrink([false, false])
-            .scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(target_os = "android") { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() })
+            .scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(any(target_os = "android", target_os = "ios")) { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() })
             .id_salt("props_scroll");
         if sel_changed {
             scroll_area = scroll_area.vertical_scroll_offset(0.0);
@@ -1079,7 +1079,7 @@ impl Editor {
                             (anchor, c)
                         }
                         1 => {
-                            if cfg!(target_os = "android") {
+                            if cfg!(any(target_os = "android", target_os = "ios")) {
                                 let (wa, wb) = word_bounds(&text, c);
                                 let tok: String = text.chars().skip(wa).take(wb.saturating_sub(wa)).collect();
                                 if !tok.is_empty() && tok.parse::<f64>().is_ok() {
@@ -1128,11 +1128,11 @@ impl Editor {
         let resp = out.response.response.clone();
         // The soft keyboard came up (or changed) under the panel: the row
         // being typed into scrolls into the room left above it.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         crate::android::keyboard::reveal_cursor(p.ui, &out);
         // Desktop-only overlay so egui's own click handling never runs;
         // omitted on Android so touch taps reach TextEdit and IME cleanly.
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         p.ui.interact(resp.rect, eid.with("mouse"), egui::Sense::CLICK | egui::Sense::DRAG).on_hover_cursor(egui::CursorIcon::Text);
         self.props.edit_layout = Some((key.to_string(), out.galley.clone(), out.galley_pos, resp.rect));
         // Asked only while lacking, and not back from a loss (which ends
@@ -1440,7 +1440,7 @@ impl Editor {
                 } else {
                     // On Android/touch, tapping anywhere on the color value opens the
                     // color picker directly (no raw RGB typing); desktop keeps swatch -> picker, text -> edit.
-                    let on_swatch = cfg!(target_os = "android")
+                    let on_swatch = cfg!(any(target_os = "android", target_os = "ios"))
                         || rustudio_core::rustudio_settings::mobile_floating_windows()
                         || resp.interact_pointer_pos().is_some_and(|q| q.x < tv.min.x + 8.0);
                     if clicked_value && on_swatch {
@@ -1508,7 +1508,7 @@ impl Editor {
                     Self::value_label(p, tv, &shown, label_color);
                 } else {
                     rustudio_engine::ti::paint(p.ui.painter(), Rect::from_center_size(dots.center(), Vec2::splat(13.0)), "dots", current_pal().text);
-                    let open_modal = cfg!(target_os = "android")
+                    let open_modal = cfg!(any(target_os = "android", target_os = "ios"))
                         || rustudio_core::rustudio_settings::mobile_floating_windows()
                         || resp.interact_pointer_pos().is_some_and(|q| q.x < tv.min.x || q.x >= dots.min.x);
                     if clicked_value && open_modal {
@@ -1585,7 +1585,7 @@ impl Editor {
                                 .max_height(ITEM_H * 12.0)
                                 .auto_shrink([false, true])
                                 .scroll_source(egui::scroll_area::ScrollSource {
-                                    drag: if cfg!(target_os = "android") {
+                                    drag: if cfg!(any(target_os = "android", target_os = "ios")) {
                                         egui::scroll_area::DragScroll::Never
                                     } else {
                                         egui::scroll_area::DragScroll::OnTouch
@@ -1829,7 +1829,7 @@ impl Editor {
                             egui::ScrollArea::vertical()
                                 .max_height(ITEM_H * 12.0)
                                 .auto_shrink([false, true])
-                                .scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(target_os = "android") { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() })
+                                .scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(any(target_os = "android", target_os = "ios")) { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() })
                                 .show(ui, |ui| {
                                     for (fid, flabel) in FONT_FAMILIES {
                                         let (ir, iresp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ITEM_H), Sense::click());
@@ -2442,7 +2442,7 @@ impl Editor {
         // own hover away, so ask the pointer), a drag, typing, or picked.
         let over = p.ui.ctx().pointer_latest_pos().is_some_and(|q| resp.rect.contains(q));
         let held = p.ui.ctx().is_being_dragged(p.ui.id().with(("slider", name)));
-        let shown = cfg!(target_os = "android") || over || held || dragging || editing || self.props.active_row.as_deref() == Some(name);
+        let shown = cfg!(any(target_os = "android", target_os = "ios")) || over || held || dragging || editing || self.props.active_row.as_deref() == Some(name);
         if !shown {
             if mixed {
                 Self::value_label(p, v, MIXED_LABEL, current_pal().text_muted);
@@ -2963,7 +2963,7 @@ impl Editor {
                                 .hint_text("Search instances...")
                                 .desired_width(f32::INFINITY),
                         );
-                        if picker.focus_search && !cfg!(target_os = "android") {
+                        if picker.focus_search && !cfg!(any(target_os = "android", target_os = "ios")) {
                             te.request_focus();
                             picker.focus_search = false;
                         }
@@ -2999,7 +2999,7 @@ impl Editor {
                         }
                         egui::ScrollArea::vertical()
                             .auto_shrink([false, false])
-                            .scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(target_os = "android") { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() })
+                            .scroll_source(egui::scroll_area::ScrollSource { drag: if cfg!(any(target_os = "android", target_os = "ios")) { egui::scroll_area::DragScroll::Never } else { egui::scroll_area::DragScroll::OnTouch }, ..Default::default() })
                             .show(ui, |ui| {
                                 for (r, iname, iclass) in &candidates {
                                     let label = format!("{iname} ({iclass})");
@@ -3242,7 +3242,7 @@ impl Editor {
                 )
                 .inner;
             let te = out.response.clone();
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             crate::android::keyboard::reveal_cursor(p.ui, &out);
             if adding.focus_name {
                 te.request_focus();
@@ -3385,7 +3385,7 @@ impl Editor {
                     p.ui.painter().rect_filled(sw, 1.0, if mixed { current_pal().input_bg } else { Color32::from_rgb(rgb[0], rgb[1], rgb[2]) });
                     p.ui.painter().rect_stroke(sw, 1.0, Stroke::new(1.0, current_pal().border), egui::StrokeKind::Inside);
                     let tv = Rect::from_min_max(Pos2::new(sw.max.x + 6.0, val_rect.min.y), val_rect.max);
-                    let on_swatch = cfg!(target_os = "android")
+                    let on_swatch = cfg!(any(target_os = "android", target_os = "ios"))
                         || rustudio_core::rustudio_settings::mobile_floating_windows()
                         || resp.interact_pointer_pos().is_some_and(|q| q.x >= val_rect.min.x && q.x < tv.min.x + 8.0);
                     if clicked_val && on_swatch {

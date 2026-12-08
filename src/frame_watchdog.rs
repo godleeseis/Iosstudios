@@ -43,9 +43,9 @@ impl Watchdog {
                 reported = stalled;
                 // A fresh cross-thread repaint event recovers an event loop whose
                 // previous redraw was consumed without delivering another frame.
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 let bg = crate::android::lifecycle::is_backgrounded();
-                #[cfg(not(target_os = "android"))]
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 let bg = false;
                 if stalled && !bg { ctx.request_repaint(); }
             }

@@ -54,8 +54,8 @@ pub struct CloudsLook {
 const DEFAULT_COVER: f32 = 0.5;
 const DEFAULT_DENSITY: f32 = 0.7;
 /// CoverDensityQuality.z / .w at Studio's top quality levels (RenderDoc).
-const QUALITY_STEPS: f32 = if cfg!(target_os = "android") { 10.0 } else { 18.0 };
-const QUALITY_W: f32 = if cfg!(target_os = "android") { 9.0 } else { 17.0 };
+const QUALITY_STEPS: f32 = if cfg!(any(target_os = "android", target_os = "ios")) { 10.0 } else { 18.0 };
+const QUALITY_W: f32 = if cfg!(any(target_os = "android", target_os = "ios")) { 9.0 } else { 17.0 };
 /// DetailScale (RenderDoc, CloudsParams[4]).
 const DETAIL_SCALE: [f32; 2] = [0.25, 0.25];
 /// The wind offset per stud/s of GlobalWind per second, in km ([Studio]),
@@ -337,7 +337,7 @@ impl CloudsGpu {
         let cl_consts = format!(
             "const CL_SKY_Z: f32 = {};\nconst CL_FAST_COMP: bool = {};\n",
             if is_gl { "1e-5" } else { "0.0" },
-            cfg!(target_os = "android"),
+            cfg!(any(target_os = "android", target_os = "ios")),
         );
         let src = format!("{shader_source}\n{cl_consts}{}", include_str!("clouds.wgsl"));
         let src = if samples == 1 { crate::render::single_sample_shader(src) } else { src };
