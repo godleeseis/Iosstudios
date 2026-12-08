@@ -98,6 +98,7 @@ define_class!(
         fn will_enter_foreground(&self, _note: &NSNotification) {
             end_background_task();
             super::lifecycle::set_backgrounded(false);
+            super::background::on_foreground();
         }
 
         #[unsafe(method(didReceiveMemoryWarning:))]
@@ -382,6 +383,13 @@ pub fn clipboard_get() -> Result<Option<String>, String> {
     }
     // SAFETY: the general pasteboard, read on the main thread.
     Ok(unsafe { UIPasteboard::generalPasteboard().string() }.map(|s| s.to_string()))
+}
+
+/// Whether the clipboard holds text, asked without reading it (reading
+/// it makes iOS show its "Rustudio would like to paste" prompt).
+pub fn clipboard_has_text() -> bool {
+    // SAFETY: the general pasteboard, asked on the main thread.
+    MainThreadMarker::new().is_some() && unsafe { UIPasteboard::generalPasteboard().hasStrings() }
 }
 
 pub fn clipboard_set(text: &str) -> Result<(), String> {

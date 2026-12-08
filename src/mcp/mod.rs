@@ -442,6 +442,10 @@ impl From<ToolResult> for Step {
 impl crate::app::Editor {
     /// The MCP server's frame: settings, listening, calls, pending work.
     pub fn mcp_tick(&mut self, ctx: &egui::Context) {
+        // iOS: while the server is on, Rustudio keeps running (and calls
+        // keep being answered) in the background: src/ios/background.rs.
+        #[cfg(target_os = "ios")]
+        crate::ios::background::set_wanted(self.mcp.server.is_some());
         let keep = crate::layout_store::enabled(&self.harness);
         self.mcp.init(keep);
         self.mcp.sync_server(ctx);

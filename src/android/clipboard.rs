@@ -63,6 +63,21 @@ fn cache() -> std::sync::MutexGuard<'static, Cache> {
 /// already out. The answer shows in [`text`] once [`poll`] has taken it
 /// (`before_frame` does, every frame).
 pub fn refresh() {
+    // iOS asks the person each time an app reads the clipboard: it is read
+    // only when they tap Paste (`text_now`); here only whether there is
+    // text is noted, so Paste can be offered.
+    #[cfg(target_os = "ios")]
+    {
+        let has = super::uikit::clipboard_has_text();
+        let mut c = cache();
+        if !has {
+            c.text = None;
+        } else if c.text.is_none() {
+            c.text = Some(String::new());
+        }
+        return;
+    }
+    #[allow(unreachable_code)]
     let mut c = cache();
     if let Some((when, _)) = &c.asked {
         if when.elapsed() < GIVE_UP {
@@ -120,6 +135,12 @@ pub fn text_now() -> Option<String> {
 /// is enabled at once; the main thread is asked instead if the read here
 /// fails.
 pub fn prime() {
+    #[cfg(target_os = "ios")]
+    {
+        refresh();
+        return;
+    }
+    #[allow(unreachable_code)]
     match super::jni::clipboard_get_now() {
         Ok(Some(s)) => cache().text = Some(s),
         Ok(None) => {}
@@ -172,7 +193,8 @@ pub fn before_frame(raw: &mut egui::RawInput) {
 /// (`Context::copy_text`, Ctrl+C in a text field, Explorer copies) goes to
 /// the system clipboard as well.
 pub fn after_frame(ctx: &egui::Context) {
-    if !SEEDED.swap(true, Ordering::SeqCst) {
+    // (iOS: no seed; writing it would replace what the person copied)
+    if !cfg!(target_os = "ios") && !SEEDED.swap(true, Ordering::SeqCst) {
         ctx.copy_text(SEED.to_string());
         return;
     }

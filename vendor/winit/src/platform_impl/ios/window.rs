@@ -155,8 +155,14 @@ impl Inner {
 
     pub fn pre_present_notify(&self) {}
 
+    // rustudio patch: the inner area is the whole view, as the `Resized`
+    // events (view.rs layoutSubviews) and touch locations already count it.
+    // Upstream gave the safe area here, so eframe drew a safe-area-sized
+    // frame stretched over the full screen while touches landed in
+    // full-screen coordinates: taps missed their buttons and the app's own
+    // safe-area padding (src/app.rs cutout_pad_*) was applied twice.
     pub fn inner_position(&self) -> Result<PhysicalPosition<i32>, NotSupportedError> {
-        let safe_area = self.safe_area_screen_space();
+        let safe_area = self.screen_frame();
         let position =
             LogicalPosition { x: safe_area.origin.x as f64, y: safe_area.origin.y as f64 };
         let scale_factor = self.scale_factor();
@@ -185,7 +191,7 @@ impl Inner {
 
     pub fn inner_size(&self) -> PhysicalSize<u32> {
         let scale_factor = self.scale_factor();
-        let safe_area = self.safe_area_screen_space();
+        let safe_area = self.screen_frame();
         let size = LogicalSize {
             width: safe_area.size.width as f64,
             height: safe_area.size.height as f64,

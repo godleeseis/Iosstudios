@@ -18,6 +18,11 @@ pub fn note_context(ctx: &egui::Context) {
     *CTX.lock().unwrap_or_else(|e| e.into_inner()) = Some(ctx.clone());
 }
 
+/// The editor's egui context, once the app exists.
+pub(crate) fn context() -> Option<egui::Context> {
+    CTX.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
 /// Asks for a frame (from any thread).
 pub fn wake() {
     if let Some(ctx) = CTX.lock().unwrap_or_else(|e| e.into_inner()).clone() {

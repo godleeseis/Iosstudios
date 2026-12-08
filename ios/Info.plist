@@ -153,6 +153,12 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<!-- Documents shows in the Files app (On My iPhone > Rustudio). -->
+	<!-- Silent audio keeps the MCP server answering while another app
+	     (Claude) is in front: src/ios/background.rs. Only while MCP is on. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

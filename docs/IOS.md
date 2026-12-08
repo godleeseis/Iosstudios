@@ -24,10 +24,13 @@ and other apps (copies land in `Imported/`). Crash reports go to
 
 ## MCP (connecting Claude)
 
-The MCP server, its public tunnel and the relay work as on Android. iOS
-suspends apps in the background, so keep Rustudio open on screen while
-Claude builds: switching away gives it about half a minute to finish the
-call under way, then calls wait until you come back.
+The MCP server, its public tunnel and the relay work as on Android. iPhones
+have no split screen, so while the MCP server is on Rustudio keeps running
+in the background (silent audio that mixes with other apps; Info.plist
+`UIBackgroundModes`), and its calls are answered without drawing
+(src/ios/background.rs). Editing the place, scripts and Luau work from the
+Claude app; Play sessions and screenshots wait until Rustudio is back on
+screen. Turning the MCP server off ends the keep-alive.
 
 ## How the port is put together
 

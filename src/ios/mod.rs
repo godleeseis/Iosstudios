@@ -18,6 +18,7 @@
 //! `LSSupportsOpeningDocumentsInPlace`); settings and caches live in
 //! `Library`.
 
+pub mod background;
 #[path = "../android/bootstrapper.rs"]
 pub mod bootstrapper;
 #[path = "../android/clipboard.rs"]
@@ -200,7 +201,11 @@ pub fn run() {
             lifecycle::note_context(&cc.egui_ctx);
             let mut app = crate::app::RustudioApp::new(cc, None, crate::app::Harness::interactive(), false);
             touch::setup(&mut app, &cc.egui_ctx);
-            Ok(Box::new(app))
+            let mut app = Box::new(app);
+            // (the box's address is the app's for good: the background
+            // pump answers MCP calls through it, background.rs)
+            background::register(&mut *app);
+            Ok(app)
         }),
     );
     // (only reached if the loop couldn't start: a window or GPU device

@@ -338,7 +338,7 @@ fn handle(req: &Request, out: &mut TcpStream, tx: &Sender<Job>, shared: &Arc<Mut
 }
 
 fn call_editor(tx: &Sender<Job>, shared: &Arc<Mutex<Shared>>, tool: &str, args: J, client: &str) -> ToolResult {
-    #[cfg(any(target_os = "android", target_os = "ios"))]
+    #[cfg(target_os = "android")]
     if crate::android::lifecycle::is_backgrounded() {
         return ToolResult::error("Rustudio is backgrounded on Android; bring it to the foreground before calling MCP tools.");
     }

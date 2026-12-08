@@ -17,7 +17,13 @@ pub(crate) type KeyringError = keyring::Error;
 mod keyring {
     pub use keyring_core::Error;
 
+    #[cfg(target_os = "android")]
     pub struct Entry(keyring_core::Entry);
+    #[cfg(target_os = "ios")]
+    pub struct Entry {
+        inner: Option<keyring_core::Entry>,
+        file: std::path::PathBuf,
+    }
 
     fn init() -> keyring_core::Result<()> {
         static STORE: std::sync::OnceLock<std::result::Result<(), String>> = std::sync::OnceLock::new();
@@ -38,6 +44,7 @@ mod keyring {
         }
     }
 
+    #[cfg(target_os = "android")]
     impl Entry {
         pub fn new(service: &str, user: &str) -> keyring_core::Result<Self> {
             init()?;
@@ -63,6 +70,69 @@ mod keyring {
         pub fn delete_credential(&self) -> keyring_core::Result<()> {
             self.0.delete_credential()
         }
+    }
+
+    /// iOS: the keychain, and a file in the app's own sandbox when the
+    /// keychain refuses. A sideloaded app is often signed without the
+    /// keychain entitlement (errSecMissingEntitlement), which left the
+    /// sign-in with nowhere to keep the session. The file is readable only
+    /// by this app (iOS sandbox, data protection while locked).
+    #[cfg(target_os = "ios")]
+    impl Entry {
+        pub fn new(service: &str, user: &str) -> keyring_core::Result<Self> {
+            let file = file_path(service, user);
+            let inner = init().and_then(|_| keyring_core::Entry::new(service, user)).ok();
+            Ok(Self { inner, file })
+        }
+
+        pub fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
+            match self.inner.as_ref().map(|e| e.get_secret()) {
+                Some(Ok(v)) => Ok(v),
+                _ => std::fs::read(&self.file).map_err(|_| Error::NoEntry),
+            }
+        }
+
+        pub fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
+            if let Some(Ok(())) = self.inner.as_ref().map(|e| e.set_secret(secret)) {
+                let _ = std::fs::remove_file(&self.file);
+                return Ok(());
+            }
+            if let Some(dir) = self.file.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            std::fs::write(&self.file, secret).map_err(|e| Error::PlatformFailure(Box::new(e)))?;
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&self.file, std::fs::Permissions::from_mode(0o600));
+            Ok(())
+        }
+
+        pub fn get_password(&self) -> keyring_core::Result<String> {
+            let v = self.get_secret()?;
+            String::from_utf8(v).map_err(|e| Error::BadEncoding(e.into_bytes()))
+        }
+
+        pub fn set_password(&self, password: &str) -> keyring_core::Result<()> {
+            self.set_secret(password.as_bytes())
+        }
+
+        pub fn delete_credential(&self) -> keyring_core::Result<()> {
+            let k = self.inner.as_ref().map(|e| e.delete_credential());
+            let f = std::fs::remove_file(&self.file);
+            match (k, f) {
+                (Some(Ok(())), _) | (_, Ok(())) => Ok(()),
+                _ => Err(Error::NoEntry),
+            }
+        }
+    }
+
+    #[cfg(target_os = "ios")]
+    fn file_path(service: &str, user: &str) -> std::path::PathBuf {
+        let safe = |s: &str| s.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect::<String>();
+        dirs::config_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .join("rustudio")
+            .join("secrets")
+            .join(format!("{}-{}", safe(service), safe(user)))
     }
 }
 
