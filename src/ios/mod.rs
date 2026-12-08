@@ -300,7 +300,7 @@ pub fn gpu_watch(ed: &mut crate::app::Editor) -> bool {
         "No place was open".to_string()
     };
     let why = "the GPU device was lost";
-    let line = format!("rustudio: {why}; nothing more can be drawn. {saved}. Open Rustudio again.");
+    let line = format!("rustudio: {why}; nothing more can be drawn. {saved}. Open iosStudios again.");
     log::error!("{line}");
     let _ = rustudio_core::crash::write_event(why, &line);
     crate::crash::record_fatal_message("GPU Watchdog", &line);

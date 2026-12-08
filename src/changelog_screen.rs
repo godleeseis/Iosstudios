@@ -260,7 +260,7 @@ impl ChangelogScreen {
                         crate::icons::logo(ui, 44.0);
                         ui.add_space(10.0);
                         ui.label(
-                            RichText::new(format!("What's New in Rustudio {}", release.version))
+                            RichText::new(format!("What's New in iosStudios {}", release.version))
                                 .size(24.0)
                                 .strong()
                                 .color(pal.text),
@@ -1074,7 +1074,7 @@ mod tests {
             },
             {
                 "tag_name": "v1.0.9r5",
-                "name": "Rustudio v1.0.9r5",
+                "name": "iosStudios v1.0.9r5",
                 "draft": false,
                 "published_at": "2026-12-02T10:00:00Z",
                 "html_url": "https://github.com/GoyDevv/Rustudio-Android/releases/tag/v1.0.9r5",

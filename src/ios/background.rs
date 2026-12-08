@@ -118,7 +118,7 @@ fn start() {
                 );
                 sink.mixer().add(silence);
                 *s = Some(sink);
-                log::info!("MCP: keeping Rustudio running in the background while the server is on");
+                log::info!("MCP: keeping iosStudios running in the background while the server is on");
             }
             Err(e) => log::warn!("MCP: background keep-alive audio didn't start: {e}"),
         }

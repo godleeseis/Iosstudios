@@ -70,7 +70,7 @@ jobs:
           cp LICENSE "$APP/LICENSE.txt"
           # Ad-hoc signature only: the sideloading tool signs it for your device.
           codesign --force --sign - --timestamp=none "$APP"
-          NAME="Rustudio-iOS-v$VER.ipa"
+          NAME="iosStudios-v$VER.ipa"
           (cd dist && zip -qry "$NAME" Payload)
           ls -lh "dist/$NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"

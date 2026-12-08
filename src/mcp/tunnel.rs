@@ -29,7 +29,7 @@ const HEALTH_FAILS_TO_REBUILD: u32 = 2;
 const RELAY_CHECK_INTERVAL: Duration = Duration::from_secs(60);
 /// Header every response from rustudio's MCP server carries, so a probe can
 /// tell our server answering from the tunnel provider's own error page.
-pub const ALIVE_HEADER: &str = "X-Rustudio-Mcp";
+pub const ALIVE_HEADER: &str = "X-iosStudios-Mcp";
 
 #[derive(Clone, Debug, Default)]
 pub struct TunnelState {

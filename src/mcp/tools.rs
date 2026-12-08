@@ -154,7 +154,7 @@ pub static TOOLS: &[ToolDef] = &[
         "Joins a Team Create session (universe and place ids) and waits until its DataModel is in (up to 3 minutes).",
         r#"{"universe_id": {"type": "integer"}, "place_id": {"type": "integer"}, "discard_changes": {"type": "boolean"}}"#, ["universe_id", "place_id"]),
     tool!("write_file", Places, true, false,
-        "Writes a file into this app's folder (on a phone: Files > On My iPhone > Rustudio), e.g. a .rbxm model, a .rbxl place, an .ogg/.mp3 sound, a .png texture, a .lua script. A relative `file` is under session_info.paths.data. Give `text` or `base64`. Large files: send parts with `append: true` (each part at most ~40 MB). Writes the whole file atomically unless appending.",
+        "Writes a file into this app's folder (on a phone: Files > On My iPhone > iosStudios), e.g. a .rbxm model, a .rbxl place, an .ogg/.mp3 sound, a .png texture, a .lua script. A relative `file` is under session_info.paths.data. Give `text` or `base64`. Large files: send parts with `append: true` (each part at most ~40 MB). Writes the whole file atomically unless appending.",
         r#"{"file": {"type": "string", "description": "Relative to the app's data folder (\"Models/Car.rbxm\") or absolute"},
             "text": {"type": "string"}, "base64": {"type": "string"},
             "append": {"type": "boolean", "description": "Add to the end instead of replacing (default false)"}}"#, ["file"]),

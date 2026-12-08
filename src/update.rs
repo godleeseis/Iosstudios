@@ -299,12 +299,12 @@ impl Updater {
                                 let (heading, subtitle, heading_col) = match &stage {
                                     Stage::Available(_) => (
                                         "Update Available",
-                                        "A new version of Rustudio is ready to install.",
+                                        "A new version of iosStudios is ready to install.",
                                         pal.text,
                                     ),
                                     Stage::Downloading(_) => (
                                         "Downloading Update",
-                                        "Downloading the latest version of Rustudio…",
+                                        "Downloading the latest version of iosStudios…",
                                         pal.text,
                                     ),
                                     Stage::Installed(_) => (
@@ -312,7 +312,7 @@ impl Updater {
                                         if cfg!(any(target_os = "android", target_os = "ios")) {
                                             "Download complete — follow the Android installer prompt."
                                         } else {
-                                            "Restart Rustudio to finish installing the update."
+                                            "Restart iosStudios to finish installing the update."
                                         },
                                         pal.text,
                                     ),
@@ -357,7 +357,7 @@ impl Updater {
                                             ui.vertical(|ui| {
                                                 ui.spacing_mut().item_spacing.y = 3.0;
                                                 ui.label(
-                                                    RichText::new(format!("Rustudio {}", rel.version))
+                                                    RichText::new(format!("iosStudios {}", rel.version))
                                                         .size(16.0)
                                                         .strong()
                                                         .color(pal.text),
@@ -536,7 +536,7 @@ impl Updater {
                                         // Keep download uninterrupted; show subtle status pill.
                                         ui.add_space(4.0);
                                         ui.label(
-                                            RichText::new("Please keep Rustudio open while downloading…")
+                                            RichText::new("Please keep iosStudios open while downloading…")
                                                 .size(12.0)
                                                 .color(pal.text_muted),
                                         );

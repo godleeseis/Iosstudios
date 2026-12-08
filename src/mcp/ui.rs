@@ -771,10 +771,10 @@ impl Editor {
                             status_pill(ui, "1", alpha_tint(t.accent, 36), t.accent);
                             ui.vertical(|ui| {
                                 ui.label(RichText::new("Name").small().color(t.text_dim));
-                                ui.label(RichText::new("Rustudio").monospace().strong().color(t.text));
+                                ui.label(RichText::new("iosStudios").monospace().strong().color(t.text));
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                copy_button(ui, t, "claude_name", "Copy", "Rustudio", false);
+                                copy_button(ui, t, "claude_name", "Copy", "iosStudios", false);
                             });
                         });
                     });
@@ -926,7 +926,7 @@ impl Editor {
             .id_salt("mcp_snip_claude_stdio")
             .show(ui, |ui| {
                 ui.label(
-                    RichText::new("Finds any open Rustudio window automatically (recommended on desktop).")
+                    RichText::new("Finds any open iosStudios window automatically (recommended on desktop).")
                         .small()
                         .color(t.text_dim),
                 );
@@ -1114,7 +1114,7 @@ impl Editor {
             if !self.mcp.settings.require_token {
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("Without a token, any program on this device can control Rustudio.")
+                    RichText::new("Without a token, any program on this device can control iosStudios.")
                         .small()
                         .color(t.warning),
                 );
@@ -1205,7 +1205,7 @@ impl Editor {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("All calls are currently allowed until Rustudio closes.")
+                        RichText::new("All calls are currently allowed until iosStudios closes.")
                             .small()
                             .color(t.warning),
                     );

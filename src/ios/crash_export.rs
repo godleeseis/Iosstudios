@@ -20,7 +20,7 @@ pub fn poll_export_status() -> Option<ExportStatus> {
 /// Writes the report into `Documents/Crash Reports`.
 pub fn export_crash_txt_saf(suggested_name: &str, content: String) -> ExportStatus {
     match save_bytes_to_downloads("Crash Reports", suggested_name, "text/plain", content.as_bytes()) {
-        Ok(p) => ExportStatus::Success(format!("Saved to Files ▸ On My iPhone ▸ Rustudio ▸ {p}")),
+        Ok(p) => ExportStatus::Success(format!("Saved to Files ▸ On My iPhone ▸ iosStudios ▸ {p}")),
         Err(e) => ExportStatus::Error(e),
     }
 }

@@ -1871,7 +1871,7 @@ impl DiscordRpc {
             Mutex::new(WorkerShared {
                 enabled: false,
                 details: String::new(),
-                state_text: "RustudioAndroid".to_string(),
+                state_text: "iosStudios".to_string(),
                 session_start_ms: self.session_start_ms,
                 input_dirty: false,
                 resume_requested: self.resume_requested,
@@ -2208,7 +2208,7 @@ impl DiscordRpc {
             }
             None => "Browsing Start Page".to_string(),
         };
-        let state = "RustudioAndroid".to_string();
+        let state = "iosStudios".to_string();
 
         #[cfg(any(target_os = "android", target_os = "ios"))]
         {
@@ -2496,7 +2496,7 @@ mod tests {
             unix0,
             STATUS_DISCONNECTED,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(actions, vec![SdkAction::UpdateToken("access_ok".to_string())]);
@@ -2509,7 +2509,7 @@ mod tests {
             unix0,
             STATUS_DISCONNECTED,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(actions, vec![SdkAction::Connect]);
@@ -2522,14 +2522,14 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.state, AuthState::Connected);
         assert!(actions.contains(&SdkAction::QueryCurrentUser));
         assert!(actions.contains(&SdkAction::PushPresence {
             details: "Editing Baseplate".to_string(),
-            state: "RustudioAndroid".to_string(),
+            state: "iosStudios".to_string(),
             start_ms: rpc.session_start_ms,
         }));
         assert!(rpc.take_notice().is_some());
@@ -2542,7 +2542,7 @@ mod tests {
             unix0 + 5,
             STATUS_DISCONNECTED,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.is_empty());
@@ -2557,7 +2557,7 @@ mod tests {
             unix0 + 6,
             STATUS_DISCONNECTED,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.is_empty());
@@ -2569,7 +2569,7 @@ mod tests {
             unix0 + 7,
             STATUS_DISCONNECTED,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(actions, vec![SdkAction::UpdateToken("access_ok".to_string())]);
@@ -2582,7 +2582,7 @@ mod tests {
             unix0 + 7,
             STATUS_DISCONNECTED,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         let actions = rpc.step_state_machine(
@@ -2590,7 +2590,7 @@ mod tests {
             unix0 + 7,
             STATUS_READY,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.state, AuthState::Connected);
@@ -2598,7 +2598,7 @@ mod tests {
         assert_eq!(rpc.next_reconnect_at, None);
         assert!(actions.contains(&SdkAction::PushPresence {
             details: "Editing Baseplate".to_string(),
-            state: "RustudioAndroid".to_string(),
+            state: "iosStudios".to_string(),
             start_ms: rpc.session_start_ms,
         }));
         assert!(rpc.take_notice().is_none());
@@ -2618,7 +2618,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Obby",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.iter().any(|a| matches!(a, SdkAction::PushPresence { .. })));
@@ -2629,7 +2629,7 @@ mod tests {
             unix0 + 1,
             STATUS_READY,
             "Editing Obby",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(!actions.iter().any(|a| matches!(a, SdkAction::PushPresence { .. })));
@@ -2643,14 +2643,14 @@ mod tests {
             unix0 + 2,
             STATUS_READY,
             "Editing Obby",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(
             actions,
             vec![SdkAction::PushPresence {
                 details: "Editing Obby".to_string(),
-                state: "RustudioAndroid".to_string(),
+                state: "iosStudios".to_string(),
                 start_ms: rpc.session_start_ms,
             }]
         );
@@ -2666,7 +2666,7 @@ mod tests {
                 unix0 + 2 + step * 5,
                 STATUS_READY,
                 "Editing Obby",
-                "RustudioAndroid",
+                "iosStudios",
                 &toks,
             );
             assert!(!a.iter().any(|x| matches!(x, SdkAction::PushPresence { .. })));
@@ -2677,14 +2677,14 @@ mod tests {
             unix0 + 2 + PRESENCE_REFRESH_INTERVAL.as_secs(),
             STATUS_READY,
             "Editing Obby",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(
             actions,
             vec![SdkAction::PushPresence {
                 details: "Editing Obby".to_string(),
-                state: "RustudioAndroid".to_string(),
+                state: "iosStudios".to_string(),
                 start_ms: rpc.session_start_ms,
             }]
         );
@@ -2704,7 +2704,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Arena",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
 
@@ -2719,7 +2719,7 @@ mod tests {
                 unix0 + (i as u64) * 3,
                 STATUS_READY,
                 "Editing Arena",
-                "RustudioAndroid",
+                "iosStudios",
                 &toks,
             );
             assert!(!actions.contains(&SdkAction::Disconnect));
@@ -2733,7 +2733,7 @@ mod tests {
             unix0 + 12,
             STATUS_READY,
             "Editing Arena",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.contains(&SdkAction::Disconnect));
@@ -2751,7 +2751,7 @@ mod tests {
             unix0 + CONNECT_TIMEOUT.as_secs(),
             STATUS_CONNECTING,
             "Editing Arena",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(actions, vec![SdkAction::Disconnect]);
@@ -2777,7 +2777,7 @@ mod tests {
             unix0,
             STATUS_DISCONNECTED,
             "Editing Map",
-            "RustudioAndroid",
+            "iosStudios",
             &expired_toks,
         );
         assert_eq!(actions, vec![SdkAction::RefreshToken("old_ref".to_string())]);
@@ -2792,7 +2792,7 @@ mod tests {
             unix0 + 1,
             STATUS_DISCONNECTED,
             "Editing Map",
-            "RustudioAndroid",
+            "iosStudios",
             &expired_toks,
         );
         assert_eq!(rpc.state, AuthState::Connecting);
@@ -2814,7 +2814,7 @@ mod tests {
             unix0 + 2,
             STATUS_DISCONNECTED,
             "Editing Map",
-            "RustudioAndroid",
+            "iosStudios",
             &expired_toks,
         );
         assert!(matches!(rpc.state, AuthState::Error(_)));
@@ -2838,7 +2838,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing City",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.next_repaint_interval(true), Some(REPAINT_INTERVAL_ACTIVE));
@@ -2848,7 +2848,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing City",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.next_repaint_interval(true), Some(REPAINT_INTERVAL_IDLE));
@@ -2861,14 +2861,14 @@ mod tests {
             unix0 + 15,
             STATUS_READY,
             "Editing City",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(
             actions,
             vec![SdkAction::PushPresence {
                 details: "Editing City".to_string(),
-                state: "RustudioAndroid".to_string(),
+                state: "iosStudios".to_string(),
                 start_ms: rpc.session_start_ms,
             }]
         );
@@ -2884,7 +2884,7 @@ mod tests {
             unix0 + 27,
             STATUS_DISCONNECTED,
             "Editing City",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.reconnect_attempt, 0);
@@ -2905,7 +2905,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Game",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.state, AuthState::Connected);
@@ -2927,7 +2927,7 @@ mod tests {
             unix0 + 30,
             STATUS_READY,
             "Editing Game",
-            "RustudioAndroid",
+            "iosStudios",
             &nearing_expiry_toks,
         );
         assert_eq!(actions, vec![SdkAction::RefreshToken("refresh_ok".to_string())]);
@@ -2944,7 +2944,7 @@ mod tests {
             unix0 + 30,
             STATUS_READY,
             "Editing Game",
-            "RustudioAndroid",
+            "iosStudios",
             &nearing_expiry_toks,
         );
         assert_eq!(actions, vec![SdkAction::UpdateToken("fresh_acc".to_string())]);
@@ -2956,7 +2956,7 @@ mod tests {
             unix0 + 30,
             STATUS_READY,
             "Editing Game",
-            "RustudioAndroid",
+            "iosStudios",
             &nearing_expiry_toks,
         );
         assert_eq!(rpc.state, AuthState::Connected);
@@ -2978,7 +2978,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.iter().any(|a| matches!(a, SdkAction::PushPresence { .. })));
@@ -2990,7 +2990,7 @@ mod tests {
             unix0 + 2,
             STATUS_READY,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.is_empty());
@@ -3002,14 +3002,14 @@ mod tests {
             unix0 + 3,
             STATUS_READY,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(
             actions,
             vec![SdkAction::PushPresence {
                 details: "Editing Baseplate".to_string(),
-                state: "RustudioAndroid".to_string(),
+                state: "iosStudios".to_string(),
                 start_ms: rpc.session_start_ms,
             }]
         );
@@ -3022,7 +3022,7 @@ mod tests {
             unix0 + 7,
             STATUS_READY,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.is_empty());
@@ -3043,7 +3043,7 @@ mod tests {
             unix0,
             STATUS_DISCONNECTED,
             "Browsing Start Page",
-            "RustudioAndroid",
+            "iosStudios",
             &empty,
         );
         assert!(actions.is_empty());
@@ -3057,7 +3057,7 @@ mod tests {
             unix0,
             STATUS_DISCONNECTED,
             "Browsing Start Page",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(rpc.bootstrapped_tokens);
@@ -3079,7 +3079,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "   ",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(!actions.iter().any(|a| matches!(a, SdkAction::PushPresence { .. })));
@@ -3091,14 +3091,14 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(
             actions,
             vec![SdkAction::PushPresence {
                 details: "Editing Baseplate".to_string(),
-                state: "RustudioAndroid".to_string(),
+                state: "iosStudios".to_string(),
                 start_ms: rpc.session_start_ms,
             }]
         );
@@ -3118,7 +3118,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Parkour",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         rpc.shared.lock().unwrap().rp_succeeded = true;
@@ -3127,7 +3127,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Parkour",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(rpc.rp_confirmed);
@@ -3141,14 +3141,14 @@ mod tests {
             unix0 + 2,
             STATUS_READY,
             "Editing Parkour",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(
             actions,
             vec![SdkAction::PushPresence {
                 details: "Editing Parkour".to_string(),
-                state: "RustudioAndroid".to_string(),
+                state: "iosStudios".to_string(),
                 start_ms: rpc.session_start_ms,
             }]
         );
@@ -3165,7 +3165,7 @@ mod tests {
             unix0 + 3,
             STATUS_DISCONNECTED,
             "Editing Parkour",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(actions, vec![SdkAction::UpdateToken("access_ok".to_string())]);
@@ -3184,7 +3184,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Lobby",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         rpc.shared.lock().unwrap().rp_succeeded = true;
@@ -3193,7 +3193,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Lobby",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
 
@@ -3204,14 +3204,14 @@ mod tests {
             unix0 + 1,
             STATUS_READY,
             "Editing Lobby",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(
             actions,
             vec![SdkAction::PushPresence {
                 details: "Editing Lobby".to_string(),
-                state: "RustudioAndroid".to_string(),
+                state: "iosStudios".to_string(),
                 start_ms: rpc.session_start_ms,
             }]
         );
@@ -3231,7 +3231,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Tower",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         rpc.shared.lock().unwrap().rp_succeeded = true;
@@ -3240,7 +3240,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Tower",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
 
@@ -3253,7 +3253,7 @@ mod tests {
             unix0 + 2,
             STATUS_READY,
             "Editing Tower",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.iter().any(|a| matches!(a, SdkAction::PushPresence { .. })));
@@ -3266,7 +3266,7 @@ mod tests {
                 unix0 + 10,
                 STATUS_READY,
                 "Editing Tower",
-                "RustudioAndroid",
+                "iosStudios",
                 &toks,
             );
             assert!(a.iter().any(|x| matches!(x, SdkAction::PushPresence { .. })));
@@ -3280,7 +3280,7 @@ mod tests {
             unix0 + 20,
             STATUS_READY,
             "Editing Tower",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.contains(&SdkAction::Disconnect));
@@ -3329,7 +3329,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Citadel",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.state, AuthState::Connected);
@@ -3341,7 +3341,7 @@ mod tests {
             unix0 + 2,
             STATUS_DISCONNECTED,
             "Editing Citadel",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(rpc.force_token_refresh);
@@ -3355,7 +3355,7 @@ mod tests {
             unix0 + 4,
             STATUS_DISCONNECTED,
             "Editing Citadel",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(actions, vec![SdkAction::RefreshToken("refresh_ok".to_string())]);
@@ -3376,7 +3376,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Dungeon",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         rpc.shared.lock().unwrap().rp_succeeded = true;
@@ -3385,7 +3385,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Dungeon",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(rpc.rp_confirmed);
@@ -3400,7 +3400,7 @@ mod tests {
                 unix0 + step * 5,
                 STATUS_READY,
                 "Editing Dungeon",
-                "RustudioAndroid",
+                "iosStudios",
                 &toks,
             );
         }
@@ -3410,7 +3410,7 @@ mod tests {
             unix0 + PRESENCE_REFRESH_INTERVAL.as_secs(),
             STATUS_READY,
             "Editing Dungeon",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.iter().any(|a| matches!(a, SdkAction::PushPresence { .. })));
@@ -3425,7 +3425,7 @@ mod tests {
                 unix0 + PRESENCE_REFRESH_INTERVAL.as_secs() + offset,
                 STATUS_READY,
                 "Editing Dungeon",
-                "RustudioAndroid",
+                "iosStudios",
                 &toks,
             );
             assert!(!actions.contains(&SdkAction::Disconnect));
@@ -3437,7 +3437,7 @@ mod tests {
             unix0 + PRESENCE_REFRESH_INTERVAL.as_secs() + HEARTBEAT_ACK_TIMEOUT.as_secs(),
             STATUS_READY,
             "Editing Dungeon",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(actions.contains(&SdkAction::Disconnect));
@@ -3472,7 +3472,7 @@ mod tests {
             now_unix + 1,
             STATUS_DISCONNECTED,
             "Editing Harbor",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.reconnect_attempt, 0);
@@ -3498,7 +3498,7 @@ mod tests {
             unix0,
             STATUS_READY,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(rpc.should_run_background_service(true));
@@ -3510,7 +3510,7 @@ mod tests {
             unix0 + 2,
             STATUS_DISCONNECTED,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert_eq!(rpc.state, AuthState::Connecting);
@@ -3526,7 +3526,7 @@ mod tests {
             unix0 + 4,
             STATUS_DISCONNECTED,
             "Editing Baseplate",
-            "RustudioAndroid",
+            "iosStudios",
             &toks,
         );
         assert!(matches!(rpc.state, AuthState::Error(_)));
