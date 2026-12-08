@@ -294,6 +294,8 @@ pub struct Editor {
     pub mcp: crate::mcp::Mcp,
     /// The built-in AI build chat (src/ai_chat).
     pub ai: crate::ai_chat::AiChat,
+    /// The phone Build Bar (src/build_bar.rs).
+    pub build: crate::build_bar::BuildBar,
     /// File Sync: a project folder attached to the open place (src/file_sync).
     pub file_sync: crate::file_sync::FileSync,
     /// The Terrain Editor's tools and settings.
@@ -646,6 +648,7 @@ impl RustudioApp {
             control: None,
             mcp: Default::default(),
             ai: Default::default(),
+            build: Default::default(),
             file_sync: Default::default(),
             terrain_ed: Default::default(),
             toolbox: Default::default(),

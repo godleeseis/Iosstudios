@@ -1495,14 +1495,14 @@ impl Editor {
         Ok(out)
     }
 
-    fn part_xform(&self, r: Ref) -> Xform {
+    pub(crate) fn part_xform(&self, r: Ref) -> Xform {
         match self.game.doc.prop(r, "CFrame") {
             Some(Variant::CFrame(cf)) => Xform::from_cframe(&cf),
             _ => Xform { pos: Vec3::ZERO, rot: Mat3::IDENTITY },
         }
     }
 
-    fn collect_baseparts(&self, root: Ref, recursive: bool) -> Vec<Ref> {
+    pub(crate) fn collect_baseparts(&self, root: Ref, recursive: bool) -> Vec<Ref> {
         let mut out = Vec::new();
         if self.game.doc.dom.get_by_ref(root).is_some_and(|i| rustudio_core::doc::is_a(i.class.as_str(), "BasePart")) {
             out.push(root);

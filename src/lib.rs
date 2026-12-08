@@ -78,6 +78,7 @@ pub mod icons;
 pub mod live_drafts;
 pub mod live_sync;
 pub mod ai_chat;
+pub mod build_bar;
 pub mod mcp;
 pub mod smart_bones;
 pub mod file_sync;
