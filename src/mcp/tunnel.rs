@@ -19,6 +19,17 @@ use super::settings::normalize_relay_url;
 const RELAY_REREGISTER_INTERVAL: Duration = Duration::from_secs(30 * 60);
 const RELAY_TIMEOUT: Duration = Duration::from_secs(10);
 const RELAY_DELETE_TIMEOUT: Duration = Duration::from_secs(5);
+/// How often the public tunnel is probed end to end (estimate: frequent
+/// enough to recover within ~30 s, light enough to not matter on mobile data).
+const HEALTH_INTERVAL: Duration = Duration::from_secs(15);
+const HEALTH_TIMEOUT: Duration = Duration::from_secs(8);
+/// Consecutive failed probes before the tunnel is rebuilt.
+const HEALTH_FAILS_TO_REBUILD: u32 = 2;
+/// How often the relay's mapping is checked (it can go stale on its own).
+const RELAY_CHECK_INTERVAL: Duration = Duration::from_secs(60);
+/// Header every response from rustudio's MCP server carries, so a probe can
+/// tell our server answering from the tunnel provider's own error page.
+pub const ALIVE_HEADER: &str = "X-Rustudio-Mcp";
 
 #[derive(Clone, Debug, Default)]
 pub struct TunnelState {
@@ -29,6 +40,11 @@ pub struct TunnelState {
     pub permanent_url: Option<String>,
     pub relay_registered: bool,
     pub relay_error: Option<String>,
+    /// The last end-to-end probe through the public URL reached this app.
+    pub healthy: bool,
+    pub last_ok: Option<Instant>,
+    /// Times the tunnel was rebuilt after going dead.
+    pub reconnects: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -54,6 +70,7 @@ pub struct PublicTunnel {
     stop: Arc<AtomicBool>,
     unregistered: Arc<AtomicBool>,
     reregister_now: Arc<AtomicBool>,
+    check_now: Arc<AtomicBool>,
     state: Arc<Mutex<TunnelState>>,
     relay: Arc<Mutex<RelayConfig>>,
     local_port: u16,
@@ -83,22 +100,26 @@ impl PublicTunnel {
             permanent_url,
             relay_registered: false,
             relay_error: None,
+            ..Default::default()
         }));
         let relay = Arc::new(Mutex::new(cfg));
+        let check_now = Arc::new(AtomicBool::new(false));
 
         let stop_bg = stop.clone();
         let rereg_bg = reregister_now.clone();
+        let check_bg = check_now.clone();
         let state_bg = state.clone();
         let relay_bg = relay.clone();
         thread::Builder::new()
             .name("mcp-public-tunnel".into())
-            .spawn(move || run_tunnel(local_port, stop_bg, rereg_bg, state_bg, relay_bg))
+            .spawn(move || run_tunnel(local_port, stop_bg, rereg_bg, check_bg, state_bg, relay_bg))
             .ok();
 
         Self {
             stop,
             unregistered,
             reregister_now,
+            check_now,
             state,
             relay,
             local_port,
@@ -107,6 +128,13 @@ impl PublicTunnel {
 
     pub fn local_port(&self) -> u16 {
         self.local_port
+    }
+
+    /// Probe the tunnel and the relay right away (e.g. the app just came
+    /// back on screen, where the network may have changed while it was away).
+    pub fn check_now(&self) {
+        self.check_now.store(true, Ordering::Relaxed);
+        self.reregister_now.store(true, Ordering::Relaxed);
     }
 
     pub fn snapshot(&self) -> TunnelState {
@@ -177,113 +205,227 @@ impl Drop for PublicTunnel {
     }
 }
 
+fn set_state(state: &Mutex<TunnelState>, f: impl FnOnce(&mut TunnelState)) {
+    if let Ok(mut g) = state.lock() {
+        f(&mut g);
+    }
+}
+
+/// Sleeps up to `d`, waking early when `stop` is set.
+fn nap(d: Duration, stop: &AtomicBool) {
+    let end = Instant::now() + d;
+    while !stop.load(Ordering::Relaxed) && Instant::now() < end {
+        thread::sleep(Duration::from_millis(200));
+    }
+}
+
+/// Opens the public tunnel, bridges it to the local server, and keeps it
+/// alive: every HEALTH_INTERVAL a request goes out through the public URL
+/// and must come back from this app. When it doesn't (the provider dropped
+/// our client, the network changed, the phone slept), the tunnel is torn
+/// down, a new one is opened and the relay is pointed at it.
 fn run_tunnel(
     local_port: u16,
     stop: Arc<AtomicBool>,
     reregister_now: Arc<AtomicBool>,
+    check_now: Arc<AtomicBool>,
     state: Arc<Mutex<TunnelState>>,
     relay: Arc<Mutex<RelayConfig>>,
 ) {
-    let reg = register_tunnel();
-    let (host, remote_port, url, max_conn) = match reg {
-        Ok(v) => v,
-        Err(e) => {
-            if let Ok(mut g) = state.lock() {
-                g.running = false;
-                g.connecting = false;
-                g.error = Some(e);
-            }
-            return;
-        }
+    let current_url: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+
+    // Relay keeper: registers whenever the tunnel URL changes, refreshes
+    // every 30 minutes, and checks the relay's mapping every minute.
+    let relay_handle = {
+        let (stop, rereg, state, relay, url) =
+            (stop.clone(), reregister_now.clone(), state.clone(), relay.clone(), current_url.clone());
+        thread::Builder::new()
+            .name("mcp-relay-keeper".into())
+            .spawn(move || run_relay_keeper(&url, &stop, &rereg, &state, &relay))
+            .ok()
     };
-    let mcp_url = format!("{}/mcp", url.trim_end_matches('/'));
-    let perm_url = relay.lock().ok().map(|c| c.permanent_url());
-    if let Ok(mut g) = state.lock() {
-        g.connecting = false;
-        g.public_url = Some(mcp_url.clone());
-        g.permanent_url = perm_url;
-        g.error = None;
-    }
 
-    // Dedicated relay keeper thread: registers immediately, refreshes every
-    // 30 minutes so TTL never expires, and re-registers on config updates.
-    // Relay errors never tear down the direct localtunnel bridge.
-    let stop_relay = stop.clone();
-    let rereg_relay = reregister_now.clone();
-    let state_relay = state.clone();
-    let relay_cfg = relay.clone();
-    let mcp_url_relay = mcp_url.clone();
-    let relay_handle = thread::Builder::new()
-        .name("mcp-relay-keeper".into())
-        .spawn(move || {
-            run_relay_keeper(&mcp_url_relay, &stop_relay, &rereg_relay, &state_relay, &relay_cfg)
-        })
-        .ok();
+    let mut backoff = Duration::from_secs(2);
+    let mut first = true;
+    while !stop.load(Ordering::Relaxed) {
+        set_state(&state, |g| {
+            g.connecting = true;
+            g.healthy = false;
+        });
+        let (host, remote_port, url, max_conn) = match register_tunnel() {
+            Ok(v) => v,
+            Err(e) => {
+                set_state(&state, |g| {
+                    g.connecting = false;
+                    g.error = Some(format!("{e} — retrying in {}s", backoff.as_secs()));
+                });
+                nap(backoff, &stop);
+                backoff = (backoff * 2).min(Duration::from_secs(60));
+                continue;
+            }
+        };
+        backoff = Duration::from_secs(2);
+        let mcp_url = format!("{}/mcp", url.trim_end_matches('/'));
+        if let Ok(mut u) = current_url.lock() {
+            *u = Some(mcp_url.clone());
+        }
+        let perm_url = relay.lock().ok().map(|c| c.permanent_url());
+        set_state(&state, |g| {
+            g.connecting = false;
+            g.public_url = Some(mcp_url.clone());
+            g.permanent_url = perm_url;
+            g.error = None;
+            if !first {
+                g.reconnects += 1;
+            }
+        });
+        first = false;
+        // The relay must follow the new URL.
+        reregister_now.store(true, Ordering::Relaxed);
 
-    let pool_size = max_conn.clamp(1, 6);
-    let mut workers = Vec::with_capacity(pool_size);
-    for _ in 0..pool_size {
-        let stop_w = stop.clone();
-        let host_w = host.clone();
-        workers.push(thread::spawn(move || {
-            while !stop_w.load(Ordering::Relaxed) {
-                match TcpStream::connect((host_w.as_str(), remote_port)) {
-                    Ok(remote) => {
-                        let _ = remote.set_nodelay(true);
-                        if bridge_once(remote, local_port, &stop_w).is_err() {
-                            thread::sleep(Duration::from_millis(250));
+        // This tunnel's workers; they end when `gen_stop` is set.
+        let gen_stop = Arc::new(AtomicBool::new(false));
+        for _ in 0..max_conn.clamp(1, 6) {
+            let stop_w = gen_stop.clone();
+            let host_w = host.clone();
+            thread::spawn(move || {
+                while !stop_w.load(Ordering::Relaxed) {
+                    match TcpStream::connect((host_w.as_str(), remote_port)) {
+                        Ok(remote) => {
+                            let _ = remote.set_nodelay(true);
+                            if bridge_once(remote, local_port, &stop_w).is_err() {
+                                thread::sleep(Duration::from_millis(250));
+                            }
                         }
-                    }
-                    Err(_) => {
-                        thread::sleep(Duration::from_millis(600));
+                        Err(_) => thread::sleep(Duration::from_millis(600)),
                     }
                 }
+            });
+        }
+
+        // Supervise. The first probe waits for the workers to attach.
+        let mut next = Instant::now() + Duration::from_secs(4);
+        let mut fails = 0;
+        while !stop.load(Ordering::Relaxed) {
+            thread::sleep(Duration::from_millis(250));
+            let forced = check_now.swap(false, Ordering::Relaxed);
+            if !forced && Instant::now() < next {
+                continue;
             }
-        }));
-    }
-    for w in workers {
-        let _ = w.join();
+            next = Instant::now() + HEALTH_INTERVAL;
+            if probe_tunnel(&mcp_url) {
+                fails = 0;
+                set_state(&state, |g| {
+                    g.healthy = true;
+                    g.last_ok = Some(Instant::now());
+                    g.error = None;
+                });
+            } else {
+                fails += 1;
+                set_state(&state, |g| g.healthy = false);
+                if fails >= HEALTH_FAILS_TO_REBUILD {
+                    set_state(&state, |g| {
+                        g.error = Some("Tunnel stopped answering — opening a new one…".into())
+                    });
+                    break;
+                }
+                // Recheck soon rather than waiting a full interval.
+                next = Instant::now() + Duration::from_secs(3);
+            }
+        }
+        // Workers blocked mid-request finish that request and then stop.
+        gen_stop.store(true, Ordering::Relaxed);
     }
     if let Some(h) = relay_handle {
         let _ = h.join();
     }
 }
 
+/// A request through the public URL that comes back from this app (our
+/// server stamps ALIVE_HEADER on every response; the tunnel provider's own
+/// "no client" pages don't have it).
+fn probe_tunnel(mcp_url: &str) -> bool {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(HEALTH_TIMEOUT))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    match agent.get(mcp_url).header("bypass-tunnel-reminder", "1").call() {
+        Ok(resp) => resp.headers().contains_key(ALIVE_HEADER),
+        Err(_) => false,
+    }
+}
+
+/// Whether the relay's permanent URL still reaches a live tunnel. The relay
+/// answers 404 / 502 / 503 / 504 when its mapping is missing or stale.
+fn probe_relay(cfg: &RelayConfig) -> bool {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(HEALTH_TIMEOUT))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    match agent.get(&cfg.permanent_url()).call() {
+        Ok(resp) => {
+            if resp.headers().contains_key(ALIVE_HEADER) {
+                return true;
+            }
+            !matches!(resp.status().as_u16(), 404 | 502 | 503 | 504)
+        }
+        Err(_) => false,
+    }
+}
+
 fn run_relay_keeper(
-    mcp_url: &str,
+    current_url: &Mutex<Option<String>>,
     stop: &AtomicBool,
     reregister_now: &AtomicBool,
     state: &Mutex<TunnelState>,
     relay: &Mutex<RelayConfig>,
 ) {
     let mut last_attempt: Option<Instant> = None;
+    let mut last_check = Instant::now();
     while !stop.load(Ordering::Relaxed) {
-        let forced = reregister_now.swap(false, Ordering::Relaxed);
-        let due = last_attempt.map_or(true, |t| t.elapsed() >= RELAY_REREGISTER_INTERVAL);
-        if forced || due {
-            let cfg = match relay.lock() {
-                Ok(g) => g.clone(),
-                Err(_) => break,
-            };
-            let res = register_with_relay(&cfg, mcp_url);
-            last_attempt = Some(Instant::now());
-            if !stop.load(Ordering::Relaxed) {
-                if let Ok(mut g) = state.lock() {
-                    g.permanent_url = Some(cfg.permanent_url());
-                    match res {
-                        Ok(()) => {
-                            g.relay_registered = true;
-                            g.relay_error = None;
-                        }
-                        Err(e) => {
-                            g.relay_registered = false;
-                            g.relay_error = Some(e);
-                        }
-                    }
-                }
+        thread::sleep(Duration::from_millis(250));
+        let Some(mcp_url) = current_url.lock().ok().and_then(|u| u.clone()) else { continue };
+        let cfg = match relay.lock() {
+            Ok(g) => g.clone(),
+            Err(_) => break,
+        };
+        let mut forced = reregister_now.swap(false, Ordering::Relaxed);
+        // A registered relay is re-checked every minute; a stale mapping is
+        // the "Relay Live but Bad Gateway" case.
+        let registered = state.lock().map(|g| g.relay_registered && g.healthy).unwrap_or(false);
+        if registered && last_check.elapsed() >= RELAY_CHECK_INTERVAL {
+            last_check = Instant::now();
+            if !probe_relay(&cfg) {
+                forced = true;
             }
         }
-        thread::sleep(Duration::from_millis(250));
+        let due = last_attempt.map_or(true, |t| t.elapsed() >= RELAY_REREGISTER_INTERVAL);
+        // Failed registrations retry every 20 s instead of every 30 minutes.
+        let retry = last_attempt.is_some_and(|t| t.elapsed() >= Duration::from_secs(20))
+            && state.lock().map(|g| !g.relay_registered).unwrap_or(false);
+        if !(forced || due || retry) {
+            continue;
+        }
+        let res = register_with_relay(&cfg, &mcp_url);
+        last_attempt = Some(Instant::now());
+        last_check = Instant::now();
+        if !stop.load(Ordering::Relaxed) {
+            set_state(state, |g| {
+                g.permanent_url = Some(cfg.permanent_url());
+                match res {
+                    Ok(()) => {
+                        g.relay_registered = true;
+                        g.relay_error = None;
+                    }
+                    Err(e) => {
+                        g.relay_registered = false;
+                        g.relay_error = Some(e);
+                    }
+                }
+            });
+        }
     }
 }
 

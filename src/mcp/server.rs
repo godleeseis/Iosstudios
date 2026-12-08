@@ -206,7 +206,11 @@ fn read_request(r: &mut BufReader<TcpStream>) -> Result<Option<Request>, String>
 }
 
 fn respond(out: &mut TcpStream, status: &str, headers: &[(&str, String)], body: &[u8]) -> std::io::Result<()> {
-    let mut head = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nCache-Control: no-store\r\n", body.len());
+    let mut head = format!(
+        "HTTP/1.1 {status}\r\nContent-Length: {}\r\nCache-Control: no-store\r\n{}: 1\r\n",
+        body.len(),
+        super::tunnel::ALIVE_HEADER
+    );
     for (k, v) in headers {
         head += &format!("{k}: {v}\r\n");
     }

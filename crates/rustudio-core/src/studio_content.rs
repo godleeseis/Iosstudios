@@ -233,6 +233,7 @@ pub fn note(err: bool, text: String) {
 /// background and report to Output.
 pub fn spawn_background_install_if_missing() {
     fetch_classic_oof_once();
+    fetch_classic_sounds_once();
     if std::env::var_os("RUSTUDIO_NO_STUDIO_FETCH").is_some() {
         return;
     }
@@ -944,6 +945,86 @@ pub fn fetch_classic_oof_once() {
         });
         if let Err(e) = got {
             post(true, format!("Couldn't fetch the classic death sound (Studio plays its replacement meanwhile): {e}"));
+        }
+    });
+}
+
+/// Where rustudio keeps the classic built-in sounds Roblox has since
+/// retired from Studio's sounds package (`rbxasset://sounds/swoosh.wav`,
+/// `electronicpingshort.wav`, `Rocket shot.wav`, …), taken from the same
+/// Studio 0.533 package as the classic Oof. Only files the current Studio
+/// lacks are used from here (assets.rs).
+pub fn classic_sounds_dir() -> PathBuf {
+    crate::paths::data().join("rustudio/classic-sounds/all")
+}
+
+/// A retired built-in sound, once [`fetch_classic_sounds_once`] has run:
+/// `rest` is the part after `sounds/`, matched without regard to case.
+pub fn classic_sound(rest: &str) -> Option<PathBuf> {
+    let dir = classic_sounds_dir();
+    let direct = dir.join(rest);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    // Places name these with any case ("Swoosh.wav"); iOS / Linux disks
+    // are case-sensitive.
+    let want = rest.replace('\\', "/").to_ascii_lowercase();
+    let mut cur = dir;
+    for part in want.split('/') {
+        let hit = std::fs::read_dir(&cur).ok()?.flatten().find(|e| e.file_name().to_string_lossy().to_ascii_lowercase() == part)?;
+        cur = hit.path();
+    }
+    cur.is_file().then_some(cur)
+}
+
+/// Fetch every file of Studio 0.533's sounds package into
+/// [`classic_sounds_dir`] in the background, once (a few MB; the current
+/// package is fetched with the rest of Studio's content).
+pub fn fetch_classic_sounds_once() {
+    static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let dir = classic_sounds_dir();
+    if cfg!(test)
+        || std::env::var_os("RUSTUDIO_NO_STUDIO_FETCH").is_some()
+        || dir.join(".complete").is_file()
+        || STARTED.swap(true, std::sync::atomic::Ordering::AcqRel)
+    {
+        return;
+    }
+    let _ = std::thread::Builder::new().name("classic-sounds".into()).spawn(move || {
+        let url = format!("{CDN}/{CLASSIC_OOF_PKG}");
+        let got = get(&agent(), &url, None).and_then(|bytes| {
+            let zip = Zip::parse(&bytes).map_err(|e| format!("{url}: {e}"))?;
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            let mut n = 0;
+            for e in &zip.entries {
+                let name = e.name.trim_start_matches(['\\', '/']).replace('\\', "/");
+                if name.is_empty() || name.ends_with('/') {
+                    continue;
+                }
+                // No escaping the folder.
+                if !Path::new(&name).components().all(|c| matches!(c, std::path::Component::Normal(_))) {
+                    continue;
+                }
+                let dest = dir.join(&name);
+                if dest.is_file() {
+                    continue;
+                }
+                if let Some(parent) = dest.parent() {
+                    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+                }
+                let data = Zip::read_entry(&bytes, e)?;
+                std::fs::write(&dest, data).map_err(|e| e.to_string())?;
+                n += 1;
+            }
+            std::fs::write(dir.join(".complete"), b"").map_err(|e| e.to_string())?;
+            Ok(n)
+        });
+        match got {
+            Ok(n) => post(false, format!("Classic built-in sounds installed ({n} files): rbxasset://sounds/… retired from current Studio now play.")),
+            Err(e) => {
+                STARTED.store(false, std::sync::atomic::Ordering::Release);
+                post(true, format!("Couldn't fetch the classic built-in sounds (tries again later): {e}"));
+            }
         }
     });
 }

@@ -18,6 +18,7 @@
 //! `LSSupportsOpeningDocumentsInPlace`); settings and caches live in
 //! `Library`.
 
+pub mod awake;
 pub mod background;
 #[path = "../android/bootstrapper.rs"]
 pub mod bootstrapper;

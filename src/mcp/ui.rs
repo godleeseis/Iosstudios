@@ -377,6 +377,10 @@ impl Editor {
                 if ts.running {
                     if ts.connecting {
                         status_pill(ui, "Tunnel Connecting…", alpha_tint(t.warning, 30), t.warning);
+                    } else if !ts.healthy {
+                        // Registered or not, the public URL isn't reaching
+                        // this app right now: don't claim it's live.
+                        status_pill(ui, "Checking Tunnel…", alpha_tint(t.warning, 30), t.warning);
                     } else if ts.relay_registered {
                         status_pill(ui, "Relay Live", alpha_tint(GREEN, 30), GREEN);
                     } else if ts.relay_error.is_some() {
@@ -510,6 +514,14 @@ impl Editor {
                 });
             });
 
+            if ts.running && !ts.connecting && ts.reconnects > 0 {
+                ui.add_space(4.0);
+                ui.label(
+                    RichText::new(format!("Reconnected automatically {}× this session", ts.reconnects))
+                        .small()
+                        .color(t.text_muted),
+                );
+            }
             if ts.connecting {
                 ui.add_space(6.0);
                 ui.label(RichText::new("Opening public tunnel and registering with relay…").small().color(t.warning));
@@ -1105,6 +1117,24 @@ impl Editor {
                     RichText::new("Without a token, any program on this device can control Rustudio.")
                         .small()
                         .color(t.warning),
+                );
+            }
+
+            #[cfg(any(target_os = "ios", target_os = "android"))]
+            {
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Stay Awake While Building").small().strong().color(t.text_muted));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if toggle_switch(ui, &mut self.mcp.settings.keep_awake, t.accent, t).changed() {
+                            changed = true;
+                        }
+                    });
+                });
+                ui.label(
+                    RichText::new("While MCP is on, the screen won't auto-lock; it dims after a minute without a touch. Tap to brighten.")
+                        .small()
+                        .color(t.text_dim),
                 );
             }
         });

@@ -154,6 +154,15 @@ pub struct McpSettings {
     pub relay_url: String,
     pub groups: Groups,
     pub confirm: Confirm,
+    /// Phones: while the server is on, the screen doesn't auto-lock (a
+    /// locked phone suspends the app and the tunnel), and after a minute
+    /// without a touch it dims instead.
+    #[serde(default = "default_true")]
+    pub keep_awake: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_relay_url() -> String {
@@ -171,6 +180,7 @@ impl Default for McpSettings {
             relay_url: default_relay_url(),
             groups: Groups::default(),
             confirm: Confirm::Live,
+            keep_awake: true,
         }
     }
 }

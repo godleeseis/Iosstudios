@@ -91,6 +91,7 @@ define_class!(
         #[unsafe(method(didEnterBackground:))]
         fn did_enter_background(&self, _note: &NSNotification) {
             super::lifecycle::set_backgrounded(true);
+            super::awake::on_background();
             begin_background_task();
         }
 

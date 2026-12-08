@@ -25,6 +25,7 @@
 pub mod bridge;
 mod exec;
 mod exec_extra;
+mod files;
 pub mod project_apply;
 pub mod server;
 pub mod sessions;
@@ -445,7 +446,16 @@ impl crate::app::Editor {
         // iOS: while the server is on, Rustudio keeps running (and calls
         // keep being answered) in the background: src/ios/background.rs.
         #[cfg(target_os = "ios")]
-        crate::ios::background::set_wanted(self.mcp.server.is_some());
+        {
+            let on = self.mcp.server.is_some();
+            crate::ios::background::set_wanted(on);
+            crate::ios::awake::update(ctx, on && self.mcp.settings.keep_awake);
+            if crate::ios::background::take_foreground_kick() {
+                if let Some(t) = &self.mcp.tunnel {
+                    t.check_now();
+                }
+            }
+        }
         let keep = crate::layout_store::enabled(&self.harness);
         self.mcp.init(keep);
         self.mcp.sync_server(ctx);

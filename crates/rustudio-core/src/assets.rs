@@ -536,6 +536,14 @@ pub fn resolve(id: &str, doc_dir: Option<&Path>) -> Option<PathBuf> {
                     return Some(oof);
                 }
             }
+            // A built-in sound current Studio no longer ships: the classic
+            // copy (fetched once from Roblox's CDN, studio_content.rs).
+            if let Some(snd) = rest.strip_prefix("sounds/").or_else(|| rest.strip_prefix("Sounds/")) {
+                if let Some(classic) = crate::studio_content::classic_sound(snd) {
+                    return Some(classic);
+                }
+                crate::studio_content::fetch_classic_sounds_once();
+            }
             // An old built-in file Studio loads by asset id instead.
             if legacy_content(rest).is_some() {
                 return None;

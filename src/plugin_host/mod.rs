@@ -810,12 +810,32 @@ impl PluginHost {
         Some(r)
     }
 
+    /// Ends the edit VM of a place that's no longer open; running plugins
+    /// are queued to load into the next one.
+    fn drop_edit_vm_for_new_doc(&mut self) {
+        self.edit = None;
+        self.sync.reset();
+        self.pending_triggers.clear();
+        script_docs::reset();
+        for s in &mut self.specs {
+            s.running = false;
+        }
+        let ids: Vec<PluginId> = self.specs.iter().filter(|s| s.deferred.is_none()).map(|s| s.id).collect();
+        let mut cmds: Vec<Cmd> = ids.into_iter().map(Cmd::Load).collect();
+        cmds.append(&mut self.cmds);
+        self.cmds = cmds;
+    }
+
     /// `with_edit`, starting the edit VM first when no plugin has (the MCP
     /// server's Luau in the edit DataModel). Once started it ticks with the
     /// editor like a plugin's, so a chunk that yields resumes.
     pub fn with_edit_vm<R>(&mut self, doc: &mut Document, f: impl FnOnce(&Runtime) -> R) -> Result<R, String> {
+        // Another place opened since the VM started. The editor's frame
+        // would swap the VM over, but with the app in the background (iOS:
+        // no frames, only the MCP pump) that frame doesn't come, so swap it
+        // here: the same reset, and running plugins queued to load again.
         if self.edit.as_ref().is_some_and(|e| e.doc_id != doc.id) {
-            return Err("The open place just changed; call again".into());
+            self.drop_edit_vm_for_new_doc();
         }
         if self.edit.is_none() {
             let (rt, world) = new_vm(RunMode::Edit)?;
@@ -889,17 +909,7 @@ impl PluginHost {
         // A different document: running plugins load again into it; deferred
         // stubs stay deferred until used.
         if self.edit.as_ref().is_some_and(|e| e.doc_id != doc.id) {
-            self.edit = None;
-            self.sync.reset();
-            self.pending_triggers.clear();
-            script_docs::reset();
-            for s in &mut self.specs {
-                s.running = false;
-            }
-            let ids: Vec<PluginId> = self.specs.iter().filter(|s| s.deferred.is_none()).map(|s| s.id).collect();
-            let mut cmds: Vec<Cmd> = ids.into_iter().map(Cmd::Load).collect();
-            cmds.append(&mut self.cmds);
-            self.cmds = cmds;
+            self.drop_edit_vm_for_new_doc();
             if self.cmds.is_empty() && self.specs.iter().all(|s| s.deferred.is_some()) {
                 return;
             }

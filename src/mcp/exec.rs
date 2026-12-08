@@ -106,6 +106,10 @@ impl Editor {
             "open_roblox_place" => self.mcp_open_roblox(a),
             "join_team_create" => self.mcp_join(a),
             "save_place" => self.mcp_save_place(a).map(Into::into),
+            "write_file" => super::files::write_file(a).map(Into::into),
+            "read_file" => super::files::read_file(a).map(Into::into),
+            "list_files" => super::files::list_files(a).map(Into::into),
+            "check_luau" => self.mcp_check_luau(a).map(Into::into),
             "team_create_commit_drafts" => self.mcp_drafts(a, true).map(Into::into),
             "team_create_discard_drafts" => self.mcp_drafts(a, false).map(Into::into),
             "team_create_wait" => self.mcp_tc_wait(a),
@@ -165,6 +169,17 @@ impl Editor {
             "game_name": doc.dom.get_by_ref(doc.dom.root_ref()).map(|i| i.name.clone()),
             "mcp": { "url": self.mcp.url(), "groups": groups, "confirm": format!("{:?}", self.mcp.settings.confirm).to_lowercase() },
             "other_windows": others,
+            "app_version": env!("CARGO_PKG_VERSION"),
+            "platform": std::env::consts::OS,
+            // Where things are, for file paths in other calls (save_place,
+            // export_model, write_file's relative paths start in `data`).
+            "paths": {
+                "data": super::files::data_root().display().to_string(),
+                "place_folder": doc.path.as_ref().and_then(|p| p.parent()).map(|p| p.display().to_string()),
+                "studio_content": rustudio_core::studio_content::installed().map(|p| p.display().to_string()),
+                "classic_sounds": rustudio_core::studio_content::classic_sounds_dir().display().to_string(),
+                "config": rustudio_core::paths::config().display().to_string(),
+            },
         }))
     }
 

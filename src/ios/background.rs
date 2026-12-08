@@ -34,6 +34,9 @@ static APP: AtomicPtr<crate::app::RustudioApp> = AtomicPtr::new(std::ptr::null_m
 static WANTED: AtomicBool = AtomicBool::new(false);
 /// A pump is queued on the main thread and hasn't run yet.
 static QUEUED: AtomicBool = AtomicBool::new(false);
+/// The app just came back on screen: the network may have changed while
+/// it was away, so the tunnel is checked right away (`take_foreground_kick`).
+static FOREGROUND_KICK: AtomicBool = AtomicBool::new(false);
 static PUMP_THREAD: std::sync::Once = std::sync::Once::new();
 
 thread_local! {
@@ -92,6 +95,7 @@ pub fn set_wanted(on: bool) {
 /// Back in front: an audio interruption (a call, an app that took the
 /// audio for itself) may have stopped the stream; start it again.
 pub(crate) fn on_foreground() {
+    FOREGROUND_KICK.store(true, Ordering::Release);
     if WANTED.load(Ordering::Acquire) {
         stop();
         start();
@@ -153,4 +157,9 @@ fn activate_session(active: bool) {
             log::warn!("MCP: audio session didn't become active");
         }
     }
+}
+
+/// Whether the app came back on screen since the last call.
+pub fn take_foreground_kick() -> bool {
+    FOREGROUND_KICK.swap(false, Ordering::AcqRel)
 }
