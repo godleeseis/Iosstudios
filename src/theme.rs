@@ -15,46 +15,46 @@ use egui::{Color32, CornerRadius, Stroke};
 // ------------------------------------------------------------------ Backwards-compatible dark constants
 
 /// Deep canvas / dock backdrop (#0F1117).
-pub const BG: Color32 = Color32::from_rgb(15, 17, 23);
+pub const BG: Color32 = Color32::from_rgb(10, 11, 15);
 /// Panel body surface (#181C26).
-pub const PANEL: Color32 = Color32::from_rgb(24, 28, 38);
+pub const PANEL: Color32 = Color32::from_rgb(20, 21, 28);
 /// Elevated inputs, dropdowns, and pills (#1F2432).
-pub const PANEL_ALT: Color32 = Color32::from_rgb(31, 36, 50);
+pub const PANEL_ALT: Color32 = Color32::from_rgb(27, 29, 38);
 /// Chrome, ribbon, and panel header surface (#161A23).
-pub const PANEL_DARK: Color32 = Color32::from_rgb(22, 26, 35);
+pub const PANEL_DARK: Color32 = Color32::from_rgb(16, 17, 23);
 /// Top menu bar and status bar surface (#12151E).
-pub const MENU_BAR: Color32 = Color32::from_rgb(18, 21, 30);
+pub const MENU_BAR: Color32 = Color32::from_rgb(14, 15, 20);
 /// Selected ribbon tab / toggled tool pill (#2C3345).
-pub const ACTIVE_TAB: Color32 = Color32::from_rgb(44, 51, 69);
+pub const ACTIVE_TAB: Color32 = Color32::from_rgb(34, 35, 47);
 /// Crisp subtle 1px borders and dividers (#2A303E).
-pub const DIVIDER: Color32 = Color32::from_rgb(42, 48, 62);
+pub const DIVIDER: Color32 = Color32::from_rgb(33, 35, 45);
 /// Primary readable text (#E9ECF5).
-pub const TEXT: Color32 = Color32::from_rgb(233, 236, 245);
+pub const TEXT: Color32 = Color32::from_rgb(241, 242, 247);
 /// Muted secondary text (#8E96A8).
-pub const TEXT_DIM: Color32 = Color32::from_rgb(142, 150, 168);
+pub const TEXT_DIM: Color32 = Color32::from_rgb(164, 167, 185);
 /// Vibrant Studio accent blue (#1D63FF).
-pub const ACCENT: Color32 = Color32::from_rgb(29, 99, 255);
+pub const ACCENT: Color32 = Color32::from_rgb(124, 92, 255);
 /// Accent hover blue (#2563EB).
-pub const ACCENT_HOVER: Color32 = Color32::from_rgb(37, 99, 235);
+pub const ACCENT_HOVER: Color32 = Color32::from_rgb(147, 120, 255);
 /// Selection highlight blue (#2563EB).
-pub const SELECT: Color32 = Color32::from_rgb(37, 99, 235);
+pub const SELECT: Color32 = Color32::from_rgb(124, 92, 255);
 /// Selection background fill (#1D3566).
-pub const SELECT_BG: Color32 = Color32::from_rgb(29, 53, 102);
+pub const SELECT_BG: Color32 = Color32::from_rgb(49, 38, 110);
 /// Clean slate hover fill (#272E3E).
-pub const HOVER_BG: Color32 = Color32::from_rgb(39, 46, 62);
+pub const HOVER_BG: Color32 = Color32::from_rgb(34, 36, 48);
 /// 3D hover outline (Studio's "Hover Over Color").
 pub const HOVER_3D: Color32 = Color32::from_rgb(179, 230, 255);
 pub const WARN: Color32 = Color32::from_rgb(245, 194, 84);
 pub const ERROR: Color32 = Color32::from_rgb(239, 83, 80);
 
 /// Hero card background for update / modal cards (#191C24).
-pub const CARD_BG: Color32 = Color32::from_rgb(25, 28, 36);
+pub const CARD_BG: Color32 = Color32::from_rgb(23, 24, 32);
 /// Hero card subtle 1px border (#2A2F3D).
-pub const CARD_BORDER: Color32 = Color32::from_rgb(42, 47, 61);
+pub const CARD_BORDER: Color32 = Color32::from_rgb(38, 40, 51);
 /// Dark pill button background (#1A1F2B).
-pub const PILL_BG: Color32 = Color32::from_rgb(26, 31, 43);
+pub const PILL_BG: Color32 = Color32::from_rgb(28, 30, 39);
 /// Dark pill button hover background (#252C3C).
-pub const PILL_HOVER: Color32 = Color32::from_rgb(37, 44, 60);
+pub const PILL_HOVER: Color32 = Color32::from_rgb(39, 41, 54);
 
 // ------------------------------------------------------------------ ThemePalette
 
@@ -161,8 +161,97 @@ fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
-/// Built-in refined deep navy-slate Dark theme (`dark`).
+/// iosStudios Pro, the default dark theme (`dark`): graphite surfaces with
+/// the icon's violet accent and a cyan secondary. Design choice for the 2.0
+/// revamp, not a Studio colour.
 pub fn dark_palette() -> ThemePalette {
+    ThemePalette {
+        is_light: false,
+
+        canvas: rgb(0x0A, 0x0B, 0x0F),
+        bar: rgb(0x0E, 0x0F, 0x14),
+        chrome: rgb(0x10, 0x11, 0x17),
+        panel: rgb(0x14, 0x15, 0x1C),
+        panel_alt: rgb(0x1B, 0x1D, 0x26),
+        card: rgb(0x17, 0x18, 0x20),
+        card_hover: rgb(0x20, 0x22, 0x2D),
+        input_bg: rgb(0x1C, 0x1E, 0x27),
+        pill_bg: rgb(0x1C, 0x1E, 0x27),
+        pill_hover: rgb(0x27, 0x29, 0x36),
+        popup_bg: rgb(0x15, 0x16, 0x1E),
+        overlay_scrim: rgba(0x04, 0x04, 0x08, 0xC0),
+
+        border: rgb(0x26, 0x28, 0x33),
+        border_subtle: rgb(0x1D, 0x1F, 0x28),
+        border_strong: rgb(0x3A, 0x3D, 0x4D),
+        divider: rgb(0x21, 0x23, 0x2D),
+
+        text: rgb(0xF1, 0xF2, 0xF7),
+        text_muted: rgb(0xA4, 0xA7, 0xB9),
+        text_dim: rgb(0x6D, 0x71, 0x85),
+        text_on_accent: rgb(0xFF, 0xFF, 0xFF),
+
+        accent: rgb(0x7C, 0x5C, 0xFF),
+        accent_hover: rgb(0x93, 0x78, 0xFF),
+        accent_soft: rgba(0x7C, 0x5C, 0xFF, 0x33),
+        accent_secondary: rgb(0x22, 0xD3, 0xEE),
+        success: rgb(0x34, 0xD3, 0x99),
+        warning: rgb(0xFB, 0xBF, 0x24),
+        danger: rgb(0xF4, 0x3F, 0x5E),
+        info: rgb(0x22, 0xD3, 0xEE),
+
+        selection: rgb(0x31, 0x26, 0x6E),
+        selection_text: rgb(0xFF, 0xFF, 0xFF),
+        tab_active: rgb(0x22, 0x23, 0x2F),
+        tab_inactive: rgb(0x10, 0x11, 0x17),
+        tab_hover: rgb(0x1E, 0x1F, 0x2A),
+        hover: rgb(0x22, 0x24, 0x30),
+
+        scrollbar_bg: rgb(0x0E, 0x0F, 0x14),
+        scrollbar_thumb: rgb(0x34, 0x36, 0x46),
+        checkbox_bg: rgb(0x1C, 0x1E, 0x27),
+        slider_track: rgb(0x26, 0x28, 0x33),
+        slider_fill: rgb(0x7C, 0x5C, 0xFF),
+
+        start_sidebar: rgb(0x0E, 0x0F, 0x14),
+        start_canvas: rgb(0x0A, 0x0B, 0x0F),
+        start_card: rgb(0x16, 0x17, 0x1F),
+        start_card_hover: rgb(0x1F, 0x21, 0x2C),
+
+        explorer_row_alt: rgb(0x17, 0x18, 0x20),
+        explorer_selected: rgb(0x31, 0x26, 0x6E),
+
+        output_info: rgb(0x22, 0xD3, 0xEE),
+        output_warn: rgb(0xFB, 0xBF, 0x24),
+        output_error: rgb(0xF4, 0x3F, 0x5E),
+        output_print: rgb(0xF1, 0xF2, 0xF7),
+
+        anim_bg: rgb(0x0E, 0x0F, 0x14),
+        anim_header: rgb(0x14, 0x15, 0x1C),
+        anim_track_even: rgb(0x16, 0x17, 0x1F),
+        anim_track_odd: rgb(0x12, 0x13, 0x19),
+        anim_playhead: rgb(0x22, 0xD3, 0xEE),
+        anim_keyframe: rgb(0xB4, 0xA3, 0xFF),
+        anim_keyframe_selected: rgb(0xFB, 0xBF, 0x24),
+        anim_accent: rgb(0x7C, 0x5C, 0xFF),
+        anim_event: rgb(0x22, 0xD3, 0xEE),
+
+        script_bg: rgb(0x0F, 0x10, 0x16),
+        script_gutter: rgb(0x13, 0x14, 0x1B),
+        script_line_highlight: rgba(0x31, 0x26, 0x6E, 0x70),
+
+        status_bar: rgb(0x0E, 0x0F, 0x14),
+        status_playing: rgb(0x15, 0x6E, 0x4A),
+
+        joystick_bg: rgb(0x10, 0x11, 0x17),
+        joystick_ring: rgb(0xEC, 0xE8, 0xFF),
+        joystick_knob: rgb(0xE8, 0xE4, 0xFF),
+        joystick_accent: rgb(0x7C, 0x5C, 0xFF),
+    }
+}
+
+/// The pre-2.0 navy-slate dark theme (`classic`).
+pub fn classic_dark_palette() -> ThemePalette {
     ThemePalette {
         is_light: false,
 
@@ -517,6 +606,8 @@ fn palette_for_id(id: &str, imported: &[CustomTheme]) -> Option<(String, ThemePa
     let norm = id.trim();
     if norm.eq_ignore_ascii_case("dark") {
         Some(("dark".to_string(), dark_palette()))
+    } else if norm.eq_ignore_ascii_case("classic") {
+        Some(("classic".to_string(), classic_dark_palette()))
     } else if norm.eq_ignore_ascii_case("light") {
         Some(("light".to_string(), light_palette()))
     } else if norm.eq_ignore_ascii_case("christmas") {
@@ -621,8 +712,8 @@ pub fn visuals_for(p: &ThemePalette) -> egui::Visuals {
     v.panel_fill = p.panel;
     v.window_fill = p.popup_bg;
     v.window_stroke = Stroke::new(1.0, p.border);
-    v.window_corner_radius = CornerRadius::same(8);
-    v.menu_corner_radius = CornerRadius::same(6);
+    v.window_corner_radius = CornerRadius::same(14);
+    v.menu_corner_radius = CornerRadius::same(10);
     let shadow_color = p
         .overlay_scrim
         .gamma_multiply(if p.is_light { 0.45 } else { 0.72 });
@@ -674,7 +765,7 @@ pub fn visuals_for(p: &ThemePalette) -> egui::Visuals {
         &mut v.widgets.active,
         &mut v.widgets.open,
     ] {
-        w.corner_radius = CornerRadius::same(5);
+        w.corner_radius = CornerRadius::same(8);
     }
     v
 }
@@ -695,6 +786,13 @@ pub fn apply_to_egui(ctx: &egui::Context) {
     // Studio's menus and panels appear at once (no fades).
     style.animation_time = 0.0;
     style.spacing.button_padding = egui::vec2(8.0, 3.0);
+    // Phones: roomier rows and bigger hit areas (Apple's HIG asks for 44 pt
+    // targets; 32 logical px is as far as the dense panels go).
+    if cfg!(any(target_os = "ios", target_os = "android")) {
+        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        style.spacing.button_padding = egui::vec2(12.0, 6.0);
+        style.spacing.interact_size.y = style.spacing.interact_size.y.max(32.0);
+    }
     // Studio's scroll bars take their own strip beside the content.
     style.spacing.scroll = egui::style::ScrollStyle::solid();
     ctx.set_global_style(style);

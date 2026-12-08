@@ -4271,7 +4271,7 @@ dependencies = [
 
 [[package]]
 name = "rustudio"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "android_logger",
  "ash",
@@ -4342,7 +4342,7 @@ dependencies = [
 
 [[package]]
 name = "rustudio-account"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "android-native-keyring-store",
  "apple-native-keyring-store",
@@ -4362,14 +4362,14 @@ dependencies = [
 
 [[package]]
 name = "rustudio-android"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "rustudio",
 ]
 
 [[package]]
 name = "rustudio-core"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "bytemuck",
  "chrono",
@@ -4399,7 +4399,7 @@ dependencies = [
 
 [[package]]
 name = "rustudio-engine"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "blake2",
  "blake3",
@@ -4436,7 +4436,7 @@ dependencies = [
 
 [[package]]
 name = "rustudio-net"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "base64 0.23.1",
  "blake2",
@@ -4457,7 +4457,7 @@ dependencies = [
 
 [[package]]
 name = "rustudio-physics"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "flate2",
  "glam 0.30.10",
@@ -4471,7 +4471,7 @@ dependencies = [
 
 [[package]]
 name = "rustudio-player"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "bytemuck",
  "chrono",
@@ -4499,7 +4499,7 @@ dependencies = [
 
 [[package]]
 name = "rustudio-profiler-ui"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "eframe",
  "egui",
@@ -4515,7 +4515,7 @@ dependencies = [
 
 [[package]]
 name = "rustudio-render"
-version = "1.1.2-r2"
+version = "2.0.0"
 dependencies = [
  "blake3",
  "bytemuck",

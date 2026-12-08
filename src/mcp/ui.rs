@@ -264,6 +264,7 @@ impl Editor {
 
     /// The panel and the confirmation dialog.
     pub fn mcp_windows(&mut self, ctx: &egui::Context) {
+        self.ai_window(ctx);
         self.mcp_confirm_ui(ctx);
         if !self.mcp.panel_open {
             return;

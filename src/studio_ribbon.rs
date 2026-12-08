@@ -879,6 +879,8 @@ impl Editor {
                 }
                 // (right to left: the MCP button sits left of Collaborate)
                 self.mcp_top_button(ui);
+                // (and the AI chat left of MCP)
+                self.ai_top_button(ui);
                 // (and File Sync left of MCP)
                 if compact_right {
                     self.compact_file_sync_top_button(ui);

@@ -1652,7 +1652,8 @@ impl Dialog {
                 // Built-in cards
                 let show_christmas = theme::is_christmas_season() || active_id.eq_ignore_ascii_case("christmas");
                 let mut builtins: Vec<(&str, &str, Option<&str>, theme::ThemePalette)> = vec![
-                    ("dark", "Dark", None, theme::dark_palette()),
+                    ("dark", "iosStudios Pro", Some("NEW!"), theme::dark_palette()),
+                    ("classic", "Classic Dark", None, theme::classic_dark_palette()),
                     ("light", "Light", None, theme::light_palette()),
                 ];
                 if show_christmas {

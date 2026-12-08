@@ -182,10 +182,15 @@ pub struct Mcp {
     /// server the frame the document changes, so this is when the last one
     /// was sent.
     pub(crate) doc_rev: (u64, u64, Instant),
+    /// Calls from inside the app (the built-in AI chat, src/ai_chat): they
+    /// take the same path as calls from the server (gate, confirm, log).
+    local_tx: std::sync::mpsc::Sender<Job>,
+    local_rx: std::sync::mpsc::Receiver<Job>,
 }
 
 impl Default for Mcp {
     fn default() -> Self {
+        let (tx, rx) = std::sync::mpsc::channel();
         Mcp {
             settings: McpSettings::default(),
             settings_file: None,
@@ -207,7 +212,16 @@ impl Default for Mcp {
             session_json: String::new(),
             session_t: None,
             doc_rev: (0, 0, Instant::now()),
+            local_tx: tx,
+            local_rx: rx,
         }
+    }
+}
+
+impl Mcp {
+    /// Where in-app callers send tool calls (answered on the UI thread).
+    pub fn local_sender(&self) -> std::sync::mpsc::Sender<Job> {
+        self.local_tx.clone()
     }
 }
 
@@ -471,10 +485,13 @@ impl crate::app::Editor {
                 ctx.request_repaint_after(Duration::from_millis(250));
             }
         }
-        if self.mcp.server.is_none() {
+        let mut jobs: Vec<Job> = self.mcp.local_rx.try_iter().collect();
+        if let Some(s) = self.mcp.server.as_ref() {
+            jobs.extend(s.jobs.try_iter());
+        }
+        if jobs.is_empty() && self.mcp.pending.is_empty() && self.mcp.confirm.is_empty() {
             return;
         }
-        let jobs: Vec<Job> = self.mcp.server.as_ref().map(|s| s.jobs.try_iter().collect()).unwrap_or_default();
         for job in jobs {
             let act = self.mcp.log_start(&job);
             match self.mcp_gate(&job) {
