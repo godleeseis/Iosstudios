@@ -137,7 +137,7 @@ pub struct AiChat {
 impl Default for AiChat {
     fn default() -> Self {
         AiChat {
-            open: false,
+            open: std::env::var_os("IOSSTUDIOS_SHOT_AI").is_some(),
             items: Vec::new(),
             input: String::new(),
             model: MODELS[0].0.into(),

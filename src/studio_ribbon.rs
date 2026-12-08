@@ -283,7 +283,8 @@ impl Editor {
         let collab_w = if compact_right { 28.0 } else { width_cache.collab_w };
 
         // 3 icon buttons (share, users-group, bell: 28 each) + avatar (24) + 7 gaps + 4px margin.
-        let raw_right_w = sync_w + mcp_w + collab_w + 28.0 * 3.0 + 24.0 + right_spacing * 6.0 + 4.0;
+        // + the AI button (46, ai_chat/ui.rs) and its gap.
+        let raw_right_w = sync_w + mcp_w + 46.0 + collab_w + 28.0 * 3.0 + 24.0 + right_spacing * 7.0 + 4.0;
         let (left_max_rect, right_rect) = top_bar_right_and_left_bounds(full, raw_right_w, 8.0);
         let left_limit_x = left_max_rect.max.x;
 

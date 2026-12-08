@@ -711,7 +711,7 @@ impl RustudioApp {
             local_load: LocalLoadState::default(),
         };
         ed.info(format!(
-            "rustudio {} ready. Reflection database has {} classes.",
+            "iosStudios {} ready. Reflection database has {} classes.",
             env!("CARGO_PKG_VERSION"),
             doc::db().classes.len()
         ));
@@ -6474,7 +6474,7 @@ impl RustudioApp {
                         ui.spacing_mut().item_spacing.x = 6.0;
                         crate::icons::logo(ui, 18.0);
                         ui.label(
-                            RichText::new("rustudio")
+                            RichText::new("iosStudios")
                                 .size(14.0)
                                 .strong()
                                 .color(theme::current().text),
