@@ -1623,6 +1623,7 @@ impl Editor {
                 crate::autosave::clear_for_doc(&self.game.doc);
                 self.autosave.note_saved(self.game.doc.id, self.game.doc.revision);
                 crate::studio_ui::remember_recent(&mut self.ui, &p);
+                self.capture_thumbnail(&p);
                 self.info(format!("Saved {}", p.display()));
             }
             Err(e) => {

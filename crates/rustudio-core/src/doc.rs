@@ -1820,6 +1820,7 @@ impl Document {
     pub fn save_to(&mut self, path: &Path) -> Result<(), String> {
         let (kind, xml) = Self::kind_for(path).ok_or("save as .rbxl, .rbxlx, .rbxm or .rbxmx")?;
         let bytes = self.encode_all(xml)?;
+        crate::versions::snapshot_before_overwrite(path);
         write_atomic(path, &bytes)?;
         self.kind = kind;
         self.path = Some(path.to_path_buf());

@@ -27,6 +27,7 @@ use template_prefs::{Custom, Entry, TemplatePrefs};
 use templates::{Kind, Source, TemplateInfo};
 
 mod builtin;
+mod games;
 mod group_cache;
 pub mod template_prefs;
 #[cfg(test)]
@@ -946,6 +947,7 @@ impl Editor {
 
         let mut entries: Vec<(String, String, Option<&'static str>, bool)> = vec![
             ("home".into(), "Home".into(), Some("home"), false),
+            ("games".into(), "My Games".into(), Some("stack-2"), false),
             ("recent".into(), "Recent".into(), Some("clock"), false),
             ("files".into(), "Recent Files".into(), Some("file-code"), false),
             ("mine".into(), "My Experiences".into(), Some("stack-2"), false),
@@ -1220,6 +1222,7 @@ impl Editor {
 
     fn start_home(&mut self, ui: &mut egui::Ui, todo: &mut Vec<Do>) {
         let searching = !self.start.search.trim().is_empty();
+        self.start_games_section(ui, searching, todo);
         self.start_templates_section(ui, searching, todo);
 
         // Recently opened from Roblox (the download cache's list).

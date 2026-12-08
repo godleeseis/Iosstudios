@@ -894,6 +894,7 @@ impl Editor {
             return Err("A live Team Create place can't become a file's place; save a copy (copy: true)".into());
         }
         self.game.doc.save_to(&file)?;
+        self.capture_thumbnail(&file);
         Ok(ToolResult::text(format!("Saved to {} (now the place's file)", file.display())))
     }
 
