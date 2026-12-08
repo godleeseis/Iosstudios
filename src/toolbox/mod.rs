@@ -20,6 +20,7 @@ pub mod cli;
 pub mod glue;
 pub mod insert;
 pub mod model;
+pub mod my_assets;
 pub mod preview;
 pub mod thumbs;
 pub mod ui;
@@ -302,6 +303,8 @@ impl Player {
 
 pub struct Toolbox {
     pub st: Persist,
+    pub my_kind: my_assets::AssetKind,
+    pub my_query: String,
     saved: Option<String>,
     last_save: Option<Instant>,
     pub lists: HashMap<ListReq, List>,
@@ -349,6 +352,8 @@ impl Default for Toolbox {
     fn default() -> Self {
         let st = load_persist();
         Toolbox {
+            my_kind: Default::default(),
+            my_query: String::new(),
             saved: serde_json::to_string(&st).ok(),
             st,
             last_save: None,
@@ -995,7 +1000,7 @@ impl Toolbox {
             Tab::Inventory => self.st.inv_cat,
             Tab::Recent => self.st.recent_cat,
             Tab::Creations => self.st.creations_cat,
-            Tab::Store | Tab::Catalog => return None,
+            Tab::Store | Tab::Catalog | Tab::Mine => return None,
         };
         let c = cats.get(i).copied().unwrap_or(cats[0]);
         let group = if c.group { Some(self.st.group?) } else { None };

@@ -13,10 +13,12 @@ pub enum Tab {
     Recent,
     Creations,
     Catalog,
+    /// The person's own files in Files › iosStudios › Assets (my_assets.rs).
+    Mine,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 5] = [Tab::Store, Tab::Inventory, Tab::Recent, Tab::Creations, Tab::Catalog];
+    pub const ALL: [Tab; 6] = [Tab::Mine, Tab::Store, Tab::Inventory, Tab::Recent, Tab::Creations, Tab::Catalog];
     pub fn label(self) -> &'static str {
         match self {
             Tab::Store => "Creator Store",
@@ -24,6 +26,7 @@ impl Tab {
             Tab::Recent => "Recent",
             Tab::Creations => "Creations",
             Tab::Catalog => "Catalog",
+            Tab::Mine => "My Assets",
         }
     }
 }
@@ -385,7 +388,7 @@ pub fn list_cats(tab: Tab) -> &'static [ListCat] {
         Tab::Inventory => INVENTORY,
         Tab::Recent => RECENT,
         Tab::Creations => CREATIONS,
-        Tab::Store | Tab::Catalog => &[],
+        Tab::Store | Tab::Catalog | Tab::Mine => &[],
     }
 }
 

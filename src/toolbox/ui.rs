@@ -303,7 +303,9 @@ impl Editor {
         ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
         self.toolbox_tabs(ui);
         ui.add_space(2.0);
-        if !self.toolbox.signed_in && self.toolbox.st.tab != Tab::Catalog {
+        if self.toolbox.st.tab == Tab::Mine {
+            self.toolbox_my_assets(ui);
+        } else if !self.toolbox.signed_in && self.toolbox.st.tab != Tab::Catalog {
             signed_out(ui, &mut cmds);
         } else {
             match self.toolbox.st.tab {
